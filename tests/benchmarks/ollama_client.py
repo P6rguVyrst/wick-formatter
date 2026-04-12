@@ -14,7 +14,7 @@ class OllamaConfig:
     endpoint: str = "http://localhost:11434/v1"
     model: str = "llama3.1:8b-instruct-q4_K_M"
     api_key_env: str | None = None
-    timeout_seconds: float = 120.0
+    timeout_seconds: float = 300.0
 
 
 def _auth_header(cfg: OllamaConfig) -> dict[str, str]:

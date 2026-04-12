@@ -23,9 +23,9 @@ def _all_keys_valid(header: list[str]) -> bool:
     return all(_LEAN_KEY_RE.match(h) for h in header)
 
 
-def load_wtq(min_rows: int = 5, limit: int | None = 50) -> list[WTQItem]:
+def load_wtq(min_rows: int = 5, max_rows: int = 30, limit: int | None = 50) -> list[WTQItem]:
     """Load WikiTableQuestions validation split, filtered to
-    tables with at least `min_rows` rows and valid LEAN keys.
+    tables with min_rows <= rows <= max_rows and valid LEAN keys.
     Returns up to `limit` items in dataset order.
     """
     ds = load_dataset("wikitablequestions", split="validation", trust_remote_code=True)
@@ -33,7 +33,7 @@ def load_wtq(min_rows: int = 5, limit: int | None = 50) -> list[WTQItem]:
     for i, raw in enumerate(ds):
         header = raw["table"]["header"]
         rows = raw["table"]["rows"]
-        if len(rows) < min_rows:
+        if len(rows) < min_rows or len(rows) > max_rows:
             continue
         if not _all_keys_valid(header):
             continue
