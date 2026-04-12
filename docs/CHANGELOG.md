@@ -19,7 +19,9 @@ harness.
 
 ### Added
 
-- _nothing yet_
+- v0.1.0 benchmark gates passed: compression ratio 0.457,
+  accuracy delta 0.019 on llama3.1:8b-instruct-q4_K_M
+  (WikiTableQuestions + custom corpus, 52 items). Run ID: 2026-04-12-140914.
 
 ### Changed
 
