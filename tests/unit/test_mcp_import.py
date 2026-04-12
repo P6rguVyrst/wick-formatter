@@ -10,9 +10,10 @@ def test_mcp_module_imports():
 
 def test_mcp_server_has_version():
     """Verify the server has the correct version."""
+    from wick_formatter._version import __version__
     from wick_formatter.mcp import server
 
-    assert server.version == "0.1.0"
+    assert server.version == __version__
 
 
 def test_mcp_server_has_empty_instructions():
