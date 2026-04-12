@@ -413,7 +413,8 @@ def _parse_block_value(
             # A multi-key dict spans multiple lines, so we consume
             # lines until we see a blank line (item separator), a
             # key we've already seen, or the indent changes.
-            if ": " in content:
+            # Quoted strings may contain `: ` but are scalars, not dicts.
+            if ": " in content and not content.startswith('"'):
                 current_dict: dict = {}
                 while i < len(lines):
                     # Blank line = end of this dict item
@@ -495,8 +496,10 @@ def decode(text: str) -> Any:
     if text == "[]":
         return []
 
-    # Scalar at the root (no newline, not a header, no `: ` separator).
-    if "\n" not in text and not _HEADER_RE.match(text) and ": " not in text:
+    # Scalar at the root: no newline, not a header, and either:
+    # - starts with quote (quoted string, may contain `: ` inside), or
+    # - no `: ` separator (unquoted scalar)
+    if "\n" not in text and not _HEADER_RE.match(text) and (text.startswith('"') or ": " not in text):
         return parse_scalar(text)
 
     # Length-prefixed header → tabular, semi-tabular, or block list.
