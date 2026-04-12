@@ -241,6 +241,149 @@ def parse_dot_flatten(text: str) -> dict:
     return root
 
 
+_BLOCK_LIST_HEADER_RE = re.compile(r"^\[(\d+)\]:$")
+
+
+def _indent_level(line: str) -> int:
+    level = 0
+    for ch in line:
+        if ch == "\t":
+            level += 1
+        else:
+            break
+    return level
+
+
+def parse_block(text: str) -> Any:
+    """Parse a LEAN block-encoded document into the original value.
+
+    Uses a recursive indent-aware parser.
+    """
+    lines = text.split("\n")
+    # Strip trailing blank lines but not inner blanks.
+    while lines and lines[-1] == "":
+        lines.pop()
+    if not lines:
+        raise LeanDecodeError("empty block", line=1, column=1)
+    parsed, consumed = _parse_block_value(lines, 0, base_indent=0)
+    if consumed != len(lines):
+        raise LeanDecodeError(
+            f"trailing lines after block parse: {lines[consumed]!r}",
+            line=consumed + 1,
+            column=1,
+        )
+    return parsed
+
+
+def _parse_block_value(
+    lines: list[str],
+    start: int,
+    base_indent: int,
+) -> tuple[Any, int]:
+    """Return (parsed_value, next_line_index).
+
+    Heuristics:
+    - If the first line at base_indent starts with "[N]:" alone,
+      this is a list.
+    - Otherwise it is a dict (lines of form "key: value" or
+      "key:" with nested content).
+    """
+    if start >= len(lines):
+        raise LeanDecodeError(
+            "unexpected end of block", line=start + 1, column=1
+        )
+    first = lines[start][base_indent:]
+    m = _BLOCK_LIST_HEADER_RE.match(first)
+    if m:
+        n = int(m.group(1))
+        items: list[Any] = []
+        i = start + 1
+        for _ in range(n):
+            if i >= len(lines):
+                raise LeanDecodeError(
+                    "unexpected end of list",
+                    line=i + 1,
+                    column=1,
+                )
+            item_line = lines[i]
+            level = _indent_level(item_line)
+            if level < base_indent + 1:
+                raise LeanDecodeError(
+                    "list item under-indented",
+                    line=i + 1,
+                    column=1,
+                )
+            # Check if the item is itself a block header.
+            content = item_line[base_indent + 1:]
+            if (
+                content.startswith("[")
+                and _BLOCK_LIST_HEADER_RE.match(content)
+            ):
+                value, i = _parse_block_value(
+                    lines, i, base_indent + 1
+                )
+                items.append(value)
+                continue
+            if content.endswith(":"):
+                # Nested dict starts on the next line.
+                value, i = _parse_block_value(
+                    lines, i, base_indent + 1
+                )
+                items.append(value)
+                continue
+            # Check for inline dict entry (key: value).
+            if ": " in content:
+                key, _, val_part = content.partition(": ")
+                items.append({
+                    key: parse_scalar(
+                        val_part, line=i + 1, column=level + len(key) + 3
+                    )
+                })
+                i += 1
+                continue
+            # Scalar item.
+            items.append(
+                parse_scalar(content, line=i + 1, column=level + 1)
+            )
+            i += 1
+        return items, i
+
+    # Dict parsing.
+    result: dict = {}
+    i = start
+    while i < len(lines):
+        line = lines[i]
+        level = _indent_level(line)
+        if level < base_indent:
+            break
+        if level > base_indent:
+            raise LeanDecodeError(
+                f"unexpected indent at line {i + 1}",
+                line=i + 1,
+                column=1,
+            )
+        content = line[base_indent:]
+        if ":" not in content:
+            raise LeanDecodeError(
+                f"block dict line missing ':': {content!r}",
+                line=i + 1,
+                column=1,
+            )
+        if content.endswith(":"):
+            key = content[:-1]
+            value, i = _parse_block_value(
+                lines, i + 1, base_indent + 1
+            )
+            result[key] = value
+            continue
+        key, _, val_part = content.partition(": ")
+        result[key] = parse_scalar(
+            val_part, line=i + 1, column=len(key) + 3
+        )
+        i += 1
+    return result, i
+
+
 def decode(text: str) -> Any:
     """Placeholder top-level decode. Replaced in Task 15."""
     raise NotImplementedError(
