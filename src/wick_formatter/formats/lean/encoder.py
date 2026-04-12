@@ -266,3 +266,76 @@ def encode_block(value: Any, path: tuple = ()) -> str:
         else:
             lines.append("\t" + encode_scalar(item, path + (i,)))
     return "\n".join(lines)
+
+
+def _common_key_set(rows: list) -> set:
+    if not rows:
+        return set()
+    common = set(rows[0].keys())
+    for row in rows[1:]:
+        common &= set(row.keys())
+    return common
+
+
+def is_semi_tabular_shape(value: Any) -> bool:
+    """True iff value is a list of dicts where:
+    - every element is a dict,
+    - the common key set is non-empty,
+    - at least one element has extras,
+    - all extras are scalar (not dict / list).
+    """
+    if not isinstance(value, list) or len(value) == 0:
+        return False
+    if not all(isinstance(item, dict) for item in value):
+        return False
+    common = _common_key_set(value)
+    if not common:
+        return False
+    # Must have at least one row with extras, otherwise tabular.
+    has_extras = any(set(item.keys()) - common for item in value)
+    if not has_extras:
+        return False
+    for item in value:
+        for k in set(item.keys()) - common:
+            v = item[k]
+            if isinstance(v, (dict, list)):
+                if len(v) > 0:
+                    return False
+    return True
+
+
+def encode_semi_tabular(rows: list, path: tuple = ()) -> str:
+    """Encode a partial-overlap list of dicts.
+
+    Caller MUST have verified is_semi_tabular_shape(rows). Column
+    order follows the first element's insertion order restricted
+    to the common keys.
+    """
+    common = _common_key_set(rows)
+    # Column order = first element's key order intersected with common.
+    col_order = [k for k in rows[0].keys() if k in common]
+    for k in col_order:
+        _validate_key(k, path + (k,))
+
+    header_cells = [f"[{len(rows)}]:{col_order[0]}"] + col_order[1:]
+    header = "\t".join(header_cells)
+
+    body_lines: list[str] = []
+    for i, row in enumerate(rows):
+        common_cells = [
+            encode_scalar(row[k], path + (i, k)) for k in col_order
+        ]
+        extras_keys = [k for k in row.keys() if k not in common]
+        if not extras_keys:
+            body_lines.append("\t".join(common_cells))
+            continue
+        extras_parts = []
+        for k in extras_keys:
+            _validate_key(k, path + (i, k))
+            val = encode_scalar(row[k], path + (i, k))
+            extras_parts.append(f"{k}={val}")
+        body_lines.append(
+            "\t".join(common_cells) + "\t~\t" + "\t".join(extras_parts)
+        )
+
+    return header + "\n" + "\n".join(body_lines)
