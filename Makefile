@@ -63,6 +63,22 @@ clean:
 .PHONY: all  ## Run the standard pre-commit checks (test + compression benchmark)
 all: test benchmark-compression
 
+.PHONY: client-claude  ## Install wick-formatter MCP server for Claude Code
+client-claude:
+	@./scripts/client-setup.sh install claude
+
+.PHONY: client-codex  ## Install wick-formatter MCP server for Codex
+client-codex:
+	@./scripts/client-setup.sh install codex
+
+.PHONY: client-status  ## Show MCP client configuration status
+client-status:
+	@./scripts/client-setup.sh status
+
+.PHONY: client-clean  ## Remove wick-formatter from all MCP clients
+client-clean:
+	@./scripts/client-setup.sh uninstall
+
 .PHONY: help  ## Display this message
 help:
 	@grep -E \
