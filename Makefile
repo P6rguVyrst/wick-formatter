@@ -85,3 +85,11 @@ help:
 		'^.PHONY: .*?## .*$$' $(MAKEFILE_LIST) | \
 		sort | \
 		awk 'BEGIN {FS = ".PHONY: |## "}; {printf "\033[36m%-22s\033[0m %s\n", $$2, $$3}'
+
+.PHONY: docker-build  ## Build Docker image locally
+docker-build:
+	docker build -t wick-formatter:local .
+
+.PHONY: docker-run  ## Run MCP server in Docker (stdio)
+docker-run: docker-build
+	docker run -i --rm wick-formatter:local
