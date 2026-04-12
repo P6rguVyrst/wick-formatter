@@ -1,0 +1,1 @@
+{"id": "custom-001", "table": [{"symbol": "AAPL", "price": 170.5, "volume": 1000}, {"symbol": "GOOG", "price": 140.2, "volume": 800}, {"symbol": "MSFT", "price": 320.1, "volume": 1200}], "question": "What is the price of GOOG?", "gold": "140.2"}

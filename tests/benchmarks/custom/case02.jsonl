@@ -1,0 +1,1 @@
+{"id": "custom-002", "table": [{"user": "alice", "role": "admin"}, {"user": "bob", "role": "user"}, {"user": "carol", "role": "admin"}], "question": "How many admins are there?", "gold": "2"}

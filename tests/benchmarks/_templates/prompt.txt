@@ -1,0 +1,8 @@
+You are answering questions about a structured data table.
+
+Table:
+{encoded}
+
+Question: {question}
+
+Answer with just the answer, no explanation.
