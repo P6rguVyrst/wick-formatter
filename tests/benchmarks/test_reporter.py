@@ -109,3 +109,26 @@ def test_render_table_with_formats():
     assert "Accuracy" in output
     assert "Encode" in output
     assert "Decode" in output
+
+
+def test_render_footnotes_for_roundtrip_failures():
+    zon_fmt = FormatMetrics(
+        name="zon",
+        total_chars=1002,
+        compression=0.499,
+        roundtrip_pass_rate=0.98,
+        roundtrip_failures=["custom-002"],
+        accuracy=0.462,
+        encode_ms_mean=0.45,
+        decode_ms_mean=0.31,
+    )
+    report = BenchmarkReport(
+        run_id="2026-04-13-120000",
+        item_count=52,
+        wtq_count=50,
+        custom_count=2,
+        formats=[zon_fmt],
+        results_path=None,
+    )
+    output = render(report)
+    assert "* 1 item failed round-trip: custom-002" in output

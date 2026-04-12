@@ -95,6 +95,20 @@ def _format_table(formats: list[FormatMetrics]) -> list[str]:
     return lines
 
 
+def _format_footnotes(formats: list[FormatMetrics]) -> list[str]:
+    """Generate footnotes for round-trip failures."""
+    lines = []
+    for fmt in formats:
+        if fmt.roundtrip_failures:
+            count = len(fmt.roundtrip_failures)
+            ids = ", ".join(fmt.roundtrip_failures[:5])
+            if count > 5:
+                ids += "..."
+            item_word = "item" if count == 1 else "items"
+            lines.append(f"* {count} {item_word} failed round-trip: {ids}")
+    return lines
+
+
 def render(report: BenchmarkReport) -> str:
     """Render report to terminal string."""
     lines = []
@@ -103,6 +117,11 @@ def render(report: BenchmarkReport) -> str:
     lines.append("")
 
     lines.extend(_format_table(report.formats))
+
+    footnotes = _format_footnotes(report.formats)
+    if footnotes:
+        lines.append("")
+        lines.extend(footnotes)
 
     if report.results_path:
         lines.append("")
