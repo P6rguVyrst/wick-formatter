@@ -54,4 +54,5 @@ benchmarks = [
 
 [project.scripts]
 wick-formatter = "wick_formatter.cli:main"
+wick-formatter-mcp = "wick_formatter.mcp:main"
 
