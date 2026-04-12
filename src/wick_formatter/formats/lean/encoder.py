@@ -186,3 +186,83 @@ def encode_dot_flatten(value: Any, path: tuple = ()) -> str:
         return ""
     pairs = _dot_flatten_walk(value, (), path)
     return "\n".join(f"{p}: {v}" for p, v in pairs)
+
+
+def is_tabular_shape(value: Any) -> bool:
+    """True iff value is a non-empty list of dicts with identical
+    key orders."""
+    if not isinstance(value, list) or len(value) == 0:
+        return False
+    if not all(isinstance(item, dict) for item in value):
+        return False
+    first_keys = list(value[0].keys())
+    return all(list(item.keys()) == first_keys for item in value)
+
+
+def encode_tabular(rows: list, path: tuple = ()) -> str:
+    """Encode a uniform list of dicts as LEAN tabular form.
+
+    Caller MUST have verified is_tabular_shape(rows). This function
+    does not re-check.
+    """
+    keys = list(rows[0].keys())
+    for k in keys:
+        _validate_key(k, path + (k,))
+
+    header_cells = [f"[{len(rows)}]:{keys[0]}"] + keys[1:]
+    header = "\t".join(header_cells)
+
+    body_lines: list[str] = []
+    for i, row in enumerate(rows):
+        cells = [
+            encode_scalar(row[k], path + (i, k)) for k in keys
+        ]
+        body_lines.append("\t".join(cells))
+
+    return header + "\n" + "\n".join(body_lines)
+
+
+def _indent(text: str, level: int) -> str:
+    if not text:
+        return text
+    tab = "\t" * level
+    return "\n".join(tab + line for line in text.split("\n"))
+
+
+def encode_block(value: Any, path: tuple = ()) -> str:
+    """Encode any value in block strategy.
+
+    Scalars and empty containers delegate to encode_scalar.
+    Non-empty dicts emit one line per key; nested containers start
+    on the next line, indented one level deeper.
+    Non-empty lists emit a [N]: header line, then each item on a
+    new indented line.
+    """
+    if not isinstance(value, (dict, list)):
+        return encode_scalar(value, path)
+
+    if isinstance(value, dict):
+        if len(value) == 0:
+            return "{}"
+        lines: list[str] = []
+        for k, v in value.items():
+            validated = _validate_key(k, path + (k,))
+            if isinstance(v, (dict, list)) and len(v) > 0:
+                sub = encode_block(v, path + (k,))
+                lines.append(f"{validated}:")
+                lines.append(_indent(sub, 1))
+            else:
+                lines.append(f"{validated}: {encode_scalar(v, path + (k,))}")
+        return "\n".join(lines)
+
+    # list
+    if len(value) == 0:
+        return "[]"
+    lines = [f"[{len(value)}]:"]
+    for i, item in enumerate(value):
+        if isinstance(item, (dict, list)) and len(item) > 0:
+            sub = encode_block(item, path + (i,))
+            lines.append(_indent(sub, 1))
+        else:
+            lines.append("\t" + encode_scalar(item, path + (i,)))
+    return "\n".join(lines)
