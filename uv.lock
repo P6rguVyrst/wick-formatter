@@ -1968,6 +1968,7 @@ dependencies = [
 benchmarks = [
     { name = "datasets" },
     { name = "httpx" },
+    { name = "zon-format" },
 ]
 dev = [
     { name = "hypothesis" },
@@ -1991,6 +1992,7 @@ requires-dist = [
     { name = "mcp", specifier = ">=1.27.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0.3" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=7.1.0" },
+    { name = "zon-format", marker = "extra == 'benchmarks'", git = "https://github.com/P6rguVyrst/ZON.git?subdirectory=zon-format&rev=main" },
     { name = "zon-format", marker = "extra == 'zon'", git = "https://github.com/P6rguVyrst/ZON.git?subdirectory=zon-format&rev=main" },
 ]
 provides-extras = ["dev", "benchmarks", "zon"]

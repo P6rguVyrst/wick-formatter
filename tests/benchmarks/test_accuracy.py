@@ -126,10 +126,10 @@ def test_accuracy_gate(
         "item_count": len(all_items),
         "summary": {
             "compression_lean": round(lean_compression, 4),
-            "compression_zon": round(zon_compression, 4) if zon_compression else None,
+            "compression_zon": round(zon_compression, 4) if zon_compression is not None else None,
             "accuracy_json": round(json_accuracy, 4),
             "accuracy_lean": round(lean_accuracy, 4),
-            "accuracy_zon": round(zon_accuracy, 4) if zon_accuracy else None,
+            "accuracy_zon": round(zon_accuracy, 4) if zon_accuracy is not None else None,
             "accuracy_delta": round(delta, 4),
             "compression_gate_pass": lean_compression >= 0.30,
             "accuracy_gate_pass": delta <= 0.03,
@@ -147,11 +147,11 @@ def test_accuracy_gate(
     print(f"Items:             {len(all_items)}")
     print(f"Round-trip:        100% (verified)")
     print(f"Compression LEAN:  {lean_compression:.3f}")
-    if zon_compression:
+    if zon_compression is not None:
         print(f"Compression ZON:   {zon_compression:.3f}")
     print(f"Accuracy JSON:     {json_accuracy:.3f}")
     print(f"Accuracy LEAN:     {lean_accuracy:.3f}")
-    if zon_accuracy:
+    if zon_accuracy is not None:
         print(f"Accuracy ZON:      {zon_accuracy:.3f}")
     print(f"Accuracy delta:    {delta:.3f}")
     print(f"Results:           {path}")

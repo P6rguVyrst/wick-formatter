@@ -54,6 +54,7 @@ dev = [
 benchmarks = [
     "datasets>=2.18",
     "httpx>=0.28.1",
+    "zon-format @ git+https://github.com/P6rguVyrst/ZON.git@main#subdirectory=zon-format",
 ]
 zon = [
     "zon-format @ git+https://github.com/P6rguVyrst/ZON.git@main#subdirectory=zon-format",

@@ -10,7 +10,6 @@ as a wick-formatter format.
 try:
     import zon as _zon
 except ImportError:
-    # zon-format not installed, skip registration
     FORMAT = None
 else:
     from wick_formatter.registry import Format, register

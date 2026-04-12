@@ -14,8 +14,9 @@ def _reset_registry():
     while ensuring bundled formats (like JSON) are always available.
     """
     saved = dict(_REGISTRY)
-    # Identify bundled formats by checking which ones are always present
-    bundled_names = {"json", "lean"}
+    # Identify bundled formats by checking which ones are present at startup
+    # (includes optional formats like zon if installed)
+    bundled_names = {"json", "lean", "zon"}
     bundled = {k: v for k, v in _REGISTRY.items() if k in bundled_names}
     _REGISTRY.clear()
     _REGISTRY.update(bundled)
