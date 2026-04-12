@@ -1977,12 +1977,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "datasets", marker = "extra == 'benchmarks'", specifier = ">=2.18,<3.0" },
-    { name = "httpx", marker = "extra == 'benchmarks'", specifier = ">=0.28.1,<0.29" },
-    { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.151.12,<7.0" },
-    { name = "mcp", specifier = ">=1.27.0,<2.0" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0.3,<10.0" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=7.1.0,<8.0" },
+    { name = "datasets", marker = "extra == 'benchmarks'", specifier = ">=2.18" },
+    { name = "httpx", marker = "extra == 'benchmarks'", specifier = ">=0.28.1" },
+    { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.151.12" },
+    { name = "mcp", specifier = ">=1.27.0" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0.3" },
+    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=7.1.0" },
 ]
 provides-extras = ["dev", "benchmarks"]
 

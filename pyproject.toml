@@ -38,18 +38,18 @@ classifiers = [
     "Topic :: Text Processing :: Markup",
 ]
 dependencies = [
-    "mcp>=1.27.0,<2.0",
+    "mcp>=1.27.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=9.0.3,<10.0",
-    "pytest-cov>=7.1.0,<8.0",
-    "hypothesis>=6.151.12,<7.0",
+    "pytest>=9.0.3",
+    "pytest-cov>=7.1.0",
+    "hypothesis>=6.151.12",
 ]
 benchmarks = [
-    "datasets>=2.18,<3.0",
-    "httpx>=0.28.1,<0.29",
+    "datasets>=2.18",
+    "httpx>=0.28.1",
 ]
 
 [project.scripts]
