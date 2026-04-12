@@ -52,6 +52,16 @@ def pytest_addoption(parser):
     )
 
 
+def pytest_collection_modifyitems(config, items):
+    """Skip accuracy tests unless --run-benchmarks is passed."""
+    if config.getoption("--run-benchmarks", default=False):
+        return
+    skip = pytest.mark.skip(reason="accuracy benchmarks require --run-benchmarks")
+    for item in items:
+        if "test_accuracy" in str(item.fspath):
+            item.add_marker(skip)
+
+
 @pytest.fixture(scope="session")
 def ollama_config(request) -> OllamaConfig:
     return OllamaConfig(

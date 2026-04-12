@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from datasets import load_dataset
+
+_LEAN_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
 
 
 @dataclass
@@ -15,17 +18,24 @@ class WTQItem:
     gold: str
 
 
+def _all_keys_valid(header: list[str]) -> bool:
+    """Check if all header column names are valid LEAN keys."""
+    return all(_LEAN_KEY_RE.match(h) for h in header)
+
+
 def load_wtq(min_rows: int = 5, limit: int | None = 50) -> list[WTQItem]:
     """Load WikiTableQuestions validation split, filtered to
-    tables with at least `min_rows` rows. Returns up to `limit`
-    items in dataset order.
+    tables with at least `min_rows` rows and valid LEAN keys.
+    Returns up to `limit` items in dataset order.
     """
-    ds = load_dataset("wikitablequestions", split="validation")
+    ds = load_dataset("wikitablequestions", split="validation", trust_remote_code=True)
     items: list[WTQItem] = []
     for i, raw in enumerate(ds):
         header = raw["table"]["header"]
         rows = raw["table"]["rows"]
         if len(rows) < min_rows:
+            continue
+        if not _all_keys_valid(header):
             continue
         table_records = [
             dict(zip(header, row)) for row in rows

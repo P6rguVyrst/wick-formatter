@@ -1,0 +1,67 @@
+"""Compression gate: LEAN must produce >=30% fewer chars than JSON.
+
+Runs on every pytest invocation when benchmark deps are installed.
+No Ollama or --run-benchmarks flag needed — this is a pure
+encode-and-measure test.
+"""
+
+import pytest
+
+from wick_formatter import get
+
+
+@pytest.fixture(scope="module")
+def lean():
+    return get("lean")
+
+
+@pytest.fixture(scope="module")
+def json_fmt():
+    return get("json")
+
+
+def _compression_ratio(lean, json_fmt, items):
+    """Compute 1 - (lean_chars / json_chars) over a list of WTQItems."""
+    total_json = 0
+    total_lean = 0
+    for item in items:
+        json_enc = json_fmt.encode(item.table)
+        lean_enc = lean.encode(item.table)
+        total_json += len(json_enc)
+        total_lean += len(lean_enc)
+    if total_json == 0:
+        pytest.skip("no items to measure")
+    return 1 - (total_lean / total_json)
+
+
+def test_lean_encodes_without_error(lean, all_items):
+    """Smoke test: every benchmark item encodes without raising."""
+    for item in all_items:
+        lean.encode(item.table)
+
+
+def test_compression_ratio_wtq(lean, json_fmt, wtq_items):
+    """WTQ corpus alone should show significant compression."""
+    ratio = _compression_ratio(lean, json_fmt, wtq_items)
+    assert ratio >= 0.20, (
+        f"WTQ compression ratio {ratio:.3f} is below 0.20 — "
+        f"investigate before running full gate"
+    )
+
+
+def test_compression_ratio_custom(lean, json_fmt, custom_items):
+    """Custom corpus alone should show positive compression."""
+    if not custom_items:
+        pytest.skip("no custom items")
+    ratio = _compression_ratio(lean, json_fmt, custom_items)
+    assert ratio > 0.0, (
+        f"Custom corpus compression ratio {ratio:.3f} is non-positive"
+    )
+
+
+def test_compression_gate_combined(lean, json_fmt, all_items):
+    """The actual v0.1.0 gate: combined corpus >= 30%."""
+    ratio = _compression_ratio(lean, json_fmt, all_items)
+    assert ratio >= 0.30, (
+        f"COMPRESSION GATE FAILED: ratio {ratio:.3f} < 0.30"
+    )
