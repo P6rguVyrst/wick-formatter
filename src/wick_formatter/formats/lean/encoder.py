@@ -339,3 +339,38 @@ def encode_semi_tabular(rows: list, path: tuple = ()) -> str:
         )
 
     return header + "\n" + "\n".join(body_lines)
+
+
+def encode(value: Any) -> str:
+    """Top-level LEAN encoder. Selects a strategy per the hybrid
+    picker defined in SPEC.md §2.6.
+    """
+    return _encode(value, path=())
+
+
+def _encode(value: Any, path: tuple) -> str:
+    # Scalars and empty containers.
+    if not isinstance(value, (dict, list)) or (
+        isinstance(value, (dict, list)) and len(value) == 0
+    ):
+        return encode_scalar(value, path)
+
+    # Non-empty dict: dot-flatten vs block, pick shorter (tie →
+    # dot-flatten).
+    if isinstance(value, dict):
+        try:
+            dot = encode_dot_flatten(value, path)
+        except LeanEncodeError:
+            # A key that dot-flatten rejects but block might accept
+            # would be unusual; we rethrow to preserve error
+            # visibility.
+            raise
+        block = encode_block(value, path)
+        return dot if len(dot) <= len(block) else block
+
+    # Non-empty list.
+    if is_tabular_shape(value):
+        return encode_tabular(value, path)
+    if is_semi_tabular_shape(value):
+        return encode_semi_tabular(value, path)
+    return encode_block(value, path)

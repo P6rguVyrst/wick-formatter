@@ -3,4 +3,4 @@
 from wick_formatter.registry import Format, get, list_formats  # noqa: F401
 
 # Import bundled format modules for side-effect registration.
-from wick_formatter.formats import json  # noqa: F401
+from wick_formatter.formats import json, lean  # noqa: F401

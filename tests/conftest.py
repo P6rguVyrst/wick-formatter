@@ -15,7 +15,7 @@ def _reset_registry():
     """
     saved = dict(_REGISTRY)
     # Identify bundled formats by checking which ones are always present
-    bundled_names = {"json"}
+    bundled_names = {"json", "lean"}
     bundled = {k: v for k, v in _REGISTRY.items() if k in bundled_names}
     _REGISTRY.clear()
     _REGISTRY.update(bundled)
