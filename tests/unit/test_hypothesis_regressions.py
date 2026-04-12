@@ -111,3 +111,42 @@ def test_string_value_is_colon():
     encoded = encode(value)
     decoded = decode(encoded)
     assert decoded == value
+
+
+def test_string_colon_space_scalar():
+    """Top-level string containing ': ' (the key-value separator pattern).
+
+    Hypothesis found that the decoder's dispatch logic used `': ' in text` to
+    detect dot-flatten format, causing quoted strings containing ': ' to be
+    misrouted. Fixed by checking for leading quote before assuming ': '
+    indicates a key-value pattern.
+    """
+    value = ': '
+    encoded = encode(value)
+    decoded = decode(encoded)
+    assert decoded == value
+
+
+def test_string_colon_space_in_list():
+    """List containing a string with ': ' (the key-value separator pattern).
+
+    Hypothesis found that block list parsing used `': ' in content` to detect
+    dict entries, causing quoted strings containing ': ' to be misidentified
+    as dicts. Fixed by checking for leading quote.
+    """
+    value = [': ']
+    encoded = encode(value)
+    decoded = decode(encoded)
+    assert decoded == value
+
+
+def test_string_with_embedded_colon_space():
+    """String with ': ' embedded in the middle.
+
+    Ensures strings like 'key: value' round-trip correctly as strings,
+    not as dicts.
+    """
+    value = 'a: b'
+    encoded = encode(value)
+    decoded = decode(encoded)
+    assert decoded == value
