@@ -134,11 +134,3 @@ def test_zon_compression_ratio(zon, json_fmt, all_items):
     ratio = _zon_compression_ratio(zon, json_fmt, all_items)
     assert ratio >= 0.10, f"ZON compression ratio {ratio:.3f} is below 0.10"
 
-
-def test_format_comparison(lean, zon, json_fmt, all_items):
-    """Compare LEAN and ZON compression (informational)."""
-    lean_ratio = _compression_ratio(lean, json_fmt, all_items)
-    zon_ratio = _zon_compression_ratio(zon, json_fmt, all_items)
-    print(f"\n  LEAN compression: {lean_ratio:.1%}")
-    print(f"  ZON compression:  {zon_ratio:.1%}")
-    print(f"  Difference:       {lean_ratio - zon_ratio:+.1%} (LEAN {'better' if lean_ratio > zon_ratio else 'worse'})")
