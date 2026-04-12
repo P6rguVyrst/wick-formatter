@@ -9,8 +9,7 @@ from typing import Sequence
 
 from wick_formatter import get, list_formats
 from wick_formatter.formats.lean.errors import LeanError
-
-_VERSION = "0.1.0"
+from wick_formatter._version import __version__
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -24,7 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version=f"wick-formatter {_VERSION}",
+        version=f"wick-formatter {__version__}",
     )
     parser.add_argument(
         "--list-formats",

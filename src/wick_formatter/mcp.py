@@ -19,9 +19,9 @@ import mcp.types as types
 
 from wick_formatter import get
 from wick_formatter.formats.lean.errors import LeanError
+from wick_formatter._version import __version__
 
 _SERVER_NAME = "wick-formatter"
-_SERVER_VERSION = "0.1.0"
 
 _SCHEMAS_DIR = pathlib.Path(__file__).parent / "_schemas"
 
@@ -33,7 +33,7 @@ def _load_schema(name: str) -> dict[str, Any]:
 
 server = Server(
     name=_SERVER_NAME,
-    version=_SERVER_VERSION,
+    version=__version__,
     instructions="",
 )
 

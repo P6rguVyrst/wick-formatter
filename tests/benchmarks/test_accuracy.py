@@ -102,10 +102,10 @@ def test_accuracy_gate(
 
     # Write results JSON.
     _RESULTS_DIR.mkdir(exist_ok=True)
-    stamp = dt.datetime.utcnow().strftime("%Y-%m-%d-%H%M%S")
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d-%H%M%S")
     results = {
         "run_id": stamp,
-        "timestamp": dt.datetime.utcnow().isoformat() + "Z",
+        "timestamp": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
         "model": ollama_config.model,
         "endpoint": ollama_config.endpoint,
         "quick": is_quick,
