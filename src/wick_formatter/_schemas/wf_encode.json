@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "value": {
+      "description": "The JSON-serializable value to encode."
+    },
+    "format": {
+      "type": "string",
+      "description": "The format to use. Defaults to 'lean'.",
+      "default": "lean"
+    }
+  },
+  "required": ["value"]
+}

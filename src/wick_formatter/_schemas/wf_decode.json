@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "The encoded string to decode."
+    },
+    "format": {
+      "type": "string",
+      "description": "The format the text is encoded in. Defaults to 'lean'.",
+      "default": "lean"
+    }
+  },
+  "required": ["text"]
+}
