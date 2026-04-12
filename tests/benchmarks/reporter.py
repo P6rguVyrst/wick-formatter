@@ -26,3 +26,16 @@ class BenchmarkReport:
     custom_count: int
     formats: list[FormatMetrics]
     results_path: Path | None
+
+
+def render(report: BenchmarkReport) -> str:
+    """Render report to terminal string."""
+    lines = []
+    lines.append(f"─── Benchmark ({report.run_id}) " + "─" * 40)
+    lines.append(f"Corpus: {report.item_count} items ({report.wtq_count} WTQ, {report.custom_count} custom)")
+    lines.append("")
+
+    if report.results_path:
+        lines.append(f"Results: {report.results_path}")
+
+    return "\n".join(lines)

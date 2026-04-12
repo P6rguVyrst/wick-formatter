@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from tests.benchmarks.reporter import FormatMetrics, BenchmarkReport
+from tests.benchmarks.reporter import FormatMetrics, BenchmarkReport, render
 
 
 def test_format_metrics_instantiation():
@@ -41,3 +41,30 @@ def test_benchmark_report_instantiation():
     )
     assert report.run_id == "2026-04-13-120000"
     assert len(report.formats) == 1
+
+
+def test_render_contains_header():
+    report = BenchmarkReport(
+        run_id="2026-04-13-120000",
+        item_count=52,
+        wtq_count=50,
+        custom_count=2,
+        formats=[],
+        results_path=None,
+    )
+    output = render(report)
+    assert "Benchmark (2026-04-13-120000)" in output
+    assert "Corpus: 52 items (50 WTQ, 2 custom)" in output
+
+
+def test_render_contains_results_path():
+    report = BenchmarkReport(
+        run_id="2026-04-13-120000",
+        item_count=52,
+        wtq_count=50,
+        custom_count=2,
+        formats=[],
+        results_path=Path("/tmp/results/2026-04-13-120000.json"),
+    )
+    output = render(report)
+    assert "Results: /tmp/results/2026-04-13-120000.json" in output
