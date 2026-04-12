@@ -34,7 +34,7 @@ for v0.1.0.
   subcommands, `--list-formats`, argparse.
 - Stdio MCP server at `python -m wick_formatter.mcp` exposing
   exactly two tools: `wf_encode` and `wf_decode`.
-- Benchmark harness under `benchmarks/` with a `--quick` mode
+- Benchmark harness under `tests/benchmarks/` with a `--quick` mode
   (5 WTQ + 5 custom items, ~2 minutes).
 - ≥80 hand-written round-trip fixtures plus hypothesis-driven
   property tests.

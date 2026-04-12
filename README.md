@@ -30,7 +30,7 @@ Runtime dependency: `mcp` (only required when using the MCP server).
 - `wick-formatter` — CLI (`--format=X {encode,decode}`, stdin→stdout).
 - `python -m wick_formatter.mcp` — stdio MCP server exposing
   `wf_encode` and `wf_decode`.
-- `benchmarks/` — WikiTableQuestions-based harness comparing LEAN to
+- `tests/benchmarks/` — WikiTableQuestions-based harness comparing LEAN to
   a JSON baseline on `llama3.1:8b-instruct-q4_K_M` through an
   OpenAI-compatible endpoint (Ollama by default, API-provider
   swappable).

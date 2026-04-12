@@ -1230,7 +1230,7 @@ cells, header declared 4 columns
 ### 6.1 Location
 
 ```
-benchmarks/
+tests/benchmarks/
 ├── run.py
 ├── ollama_client.py
 ├── wtq_loader.py
@@ -1242,16 +1242,16 @@ benchmarks/
 └── results/    (gitignored — YYYY-MM-DD-HHMMSS.json runs)
 ```
 
-`benchmarks/` is outside the library (`src/`) because it is not
+`tests/benchmarks/` lives under the test tree because it is not
 shipped as part of the installed package. It is an executable
 tool that exercises the library.
 
 ### 6.2 Runner CLI
 
 ```
-python benchmarks/run.py
-python benchmarks/run.py --quick
-python benchmarks/run.py --endpoint URL --model NAME --api-key-env VAR
+python tests/benchmarks/run.py
+python tests/benchmarks/run.py --quick
+python tests/benchmarks/run.py --endpoint URL --model NAME --api-key-env VAR
 ```
 
 | Flag                  | Default                               | Purpose                                      |
@@ -1260,7 +1260,7 @@ python benchmarks/run.py --endpoint URL --model NAME --api-key-env VAR
 | `--endpoint`          | `http://localhost:11434/v1`           | OpenAI-compatible endpoint URL.              |
 | `--model`             | `llama3.1:8b-instruct-q4_K_M`         | Model name passed in the OpenAI request.    |
 | `--api-key-env`       | unset                                 | Environment variable to read API key from. |
-| `--output`            | `benchmarks/results/YYYY-...json`     | Results file path.                           |
+| `--output`            | `tests/benchmarks/results/YYYY-...json`     | Results file path.                           |
 
 ### 6.3 Corpora
 
@@ -1270,7 +1270,7 @@ tables with 5 or more rows. The first 50 items (after filtering)
 are used for the full run; `--quick` uses the first 5.
 
 **Custom JSONL.** A hand-curated directory of JSONL files under
-`benchmarks/custom/`. Each line is one benchmark item with shape:
+`tests/benchmarks/custom/`. Each line is one benchmark item with shape:
 
 ```json
 {
@@ -1455,8 +1455,8 @@ The shipped `.gitignore` (already landed at the repo root) covers:
 - Compiled extensions (`*.so`, `*.dylib`, `*.dll`).
 - Rust build artifacts (`target/`).
 - Test and coverage output (`htmlcov/`, `coverage.xml`).
-- Benchmark caches and results (`benchmarks/data/`,
-  `benchmarks/results/`, `benchmarks/cache/`).
+- Benchmark caches and results (`tests/benchmarks/data/`,
+  `tests/benchmarks/results/`, `tests/benchmarks/cache/`).
 - Dotfiles (`.*`) with a whitelist for `.gitignore`, `.gitattributes`,
   `.env-example`, `.githooks`, `.github`, `.editorconfig`.
 - The `playground/` directory — brainstorming artifacts and

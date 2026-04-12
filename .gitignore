@@ -40,9 +40,9 @@ coverage.xml
 
 # Benchmark artifacts (cached datasets, result files)
 # Reproducible by running the harness, not worth committing
-benchmarks/data/
-benchmarks/results/
-benchmarks/cache/
+tests/benchmarks/data/
+tests/benchmarks/results/
+tests/benchmarks/cache/
 
 # OS noise
 Thumbs.db
