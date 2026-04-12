@@ -98,3 +98,16 @@ def test_list_with_nested_and_scalar_same_key():
     encoded = encode(value)
     decoded = decode(encoded)
     assert decoded == value
+
+
+def test_string_value_is_colon():
+    """Dict where one value is the string ':' and another is a nested list.
+
+    Hypothesis found that when encoding a dict with mixed inline and block values,
+    a quoted string containing ':' was misidentified as a dict entry by the decoder
+    because it contained a colon character.
+    """
+    value = [{'a': ':', 'b': [None]}]
+    encoded = encode(value)
+    decoded = decode(encoded)
+    assert decoded == value

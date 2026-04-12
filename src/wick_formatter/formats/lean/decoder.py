@@ -357,8 +357,13 @@ def _parse_block_value(
     #   key:
     #       _
     # where the nested value is a single scalar. Also handles empty
-    # container literals {} and [] which are valid scalars.
-    if first in ("{}", "[]") or (":" not in first and not first.startswith("[")):
+    # container literals {} and [], and quoted strings (which may
+    # contain colons but are still scalars).
+    if (
+        first in ("{}", "[]")
+        or first.startswith('"')
+        or (":" not in first and not first.startswith("["))
+    ):
         return parse_scalar(first, line=start + 1, column=base_indent + 1), start + 1
 
     m = _BLOCK_LIST_HEADER_RE.match(first)
