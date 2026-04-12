@@ -28,7 +28,15 @@ def load_wtq(min_rows: int = 5, max_rows: int = 30, limit: int | None = 50) -> l
     tables with min_rows <= rows <= max_rows and valid LEAN keys.
     Returns up to `limit` items in dataset order.
     """
-    ds = load_dataset("wikitablequestions", split="validation")
+    # Security: trust_remote_code required for WikiTableQuestions dataset.
+    # Risk mitigated by pinning to audited revision. This code only runs
+    # in benchmark tests, not production.
+    ds = load_dataset(
+        "wikitablequestions",
+        split="validation",
+        revision="fac45b3184e0ce9b79eecac454acf17e0a51f94e",
+        trust_remote_code=True,
+    )
     items: list[WTQItem] = []
     for i, raw in enumerate(ds):
         header = raw["table"]["header"]
