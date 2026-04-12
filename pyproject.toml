@@ -51,8 +51,18 @@ benchmarks = [
     "datasets>=2.18",
     "httpx>=0.28.1",
 ]
+zon = [
+    # For now, install from local fork: uv pip install -e /opt/playground/research/ZON/zon-format
+    # Once published: "zon-format>=1.2.1"
+    "zon-format>=1.2.0",
+]
 
 [project.scripts]
 wick-formatter = "wick_formatter.cli:main"
 wick-formatter-mcp = "wick_formatter.mcp:main"
+
+[dependency-groups]
+dev = [
+    "zon-format>=1.2.1",
+]
 
