@@ -40,18 +40,33 @@ _RESULTS_DIR = pathlib.Path(__file__).parent / "results"
 
 
 def _run_accuracy(ollama_config, prompt_template, items, fmt_name):
-    """Run all items through one format and return (accuracy, details)."""
+    """Run all items through one format and return (accuracy, details, timing)."""
     fmt = get(fmt_name)
     correct = 0
     details = []
+    encode_times = []
+    decode_times = []
+
     for item in items:
+        # Timing: encode
+        t0 = time.perf_counter()
         encoded = fmt.encode(item.table)
+        t1 = time.perf_counter()
+        encode_times.append(t1 - t0)
+
         prompt = prompt_template.format(
             encoded=encoded, question=item.question
         )
         start = time.monotonic()
         answer = complete(ollama_config, prompt)
         wall = time.monotonic() - start
+
+        # Timing: decode (for round-trip verification)
+        t2 = time.perf_counter()
+        decoded = fmt.decode(encoded)
+        t3 = time.perf_counter()
+        decode_times.append(t3 - t2)
+
         is_correct = normalized_exact_match(answer, item.gold)
         if is_correct:
             correct += 1
@@ -62,8 +77,13 @@ def _run_accuracy(ollama_config, prompt_template, items, fmt_name):
             "correct": is_correct,
             "wallclock_s": round(wall, 2),
         })
+
     accuracy = correct / len(items) if items else 0.0
-    return accuracy, details
+    timing = {
+        "encode_ms_mean": 1000 * sum(encode_times) / len(items) if items else 0.0,
+        "decode_ms_mean": 1000 * sum(decode_times) / len(items) if items else 0.0,
+    }
+    return accuracy, details, timing
 
 
 def test_accuracy_gate(
