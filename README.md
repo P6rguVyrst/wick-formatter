@@ -9,6 +9,35 @@ designed by Denys Fiialko. On tabular structured data, LEAN typically
 produces substantially fewer characters than uncompressed JSON while
 remaining losslessly round-trippable.
 
+## Guarantees
+
+**100% lossless round-trip.** For any supported value:
+```
+decode(encode(data)) == data
+```
+This is verified on every benchmark run. If round-trip fails on any
+item, the benchmark hard-fails before measuring anything else.
+
+**No accuracy loss.** LLM task accuracy with LEAN-encoded data matches
+JSON-encoded data within measurement noise. The benchmark enforces a
+maximum 3 percentage point delta.
+
+## Latest benchmark
+
+| Metric | Value |
+|--------|-------|
+| Round-trip | 100% lossless |
+| Compression | 45.7% fewer characters |
+| LLM accuracy (JSON) | 53.8% |
+| LLM accuracy (LEAN) | 51.9% |
+| Accuracy delta | 1.9pp |
+| Items tested | 52 |
+| Model | llama3.1:8b-instruct-q4_K_M |
+| Corpus | WikiTableQuestions + custom |
+
+See [`docs/BENCHMARK_RESULTS.md`](docs/BENCHMARK_RESULTS.md) for
+methodology, data sources, and replication instructions.
+
 ## Status
 
 **v0.1.0, pre-release.** API and on-wire format are still stabilising.

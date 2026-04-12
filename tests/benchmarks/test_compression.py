@@ -7,7 +7,7 @@ encode-and-measure test.
 
 import pytest
 
-from wick_formatter import get
+from wick_formatter import get, decode
 
 
 @pytest.fixture(scope="module")
@@ -32,6 +32,24 @@ def _compression_ratio(lean, json_fmt, items):
     if total_json == 0:
         pytest.skip("no items to measure")
     return 1 - (total_lean / total_json)
+
+
+def test_roundtrip_lossless(lean, all_items):
+    """HARD GATE: Every benchmark item must round-trip losslessly.
+
+    This is the core guarantee that separates LEAN from lossy compression.
+    If this fails, nothing else matters.
+    """
+    failures = []
+    for item in all_items:
+        encoded = lean.encode(item.table)
+        decoded = decode(encoded)
+        if decoded != item.table:
+            failures.append(item.id)
+    assert not failures, (
+        f"ROUND-TRIP GATE FAILED: {len(failures)}/{len(all_items)} items "
+        f"did not round-trip losslessly. IDs: {failures}"
+    )
 
 
 def test_lean_encodes_without_error(lean, all_items):

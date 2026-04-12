@@ -15,9 +15,26 @@ import time
 
 import pytest
 
-from wick_formatter import get
+from wick_formatter import get, decode
 from tests.benchmarks.ollama_client import complete
 from tests.benchmarks.scoring import normalized_exact_match
+
+
+def _verify_roundtrip(items):
+    """Verify all items round-trip losslessly. Hard fail if any don't."""
+    fmt = get("lean")
+    failures = []
+    for item in items:
+        encoded = fmt.encode(item.table)
+        decoded = decode(encoded)
+        if decoded != item.table:
+            failures.append({
+                "id": item.id,
+                "original": item.table,
+                "encoded": encoded,
+                "decoded": decoded,
+            })
+    return failures
 
 _RESULTS_DIR = pathlib.Path(__file__).parent / "results"
 
@@ -57,7 +74,18 @@ def test_accuracy_gate(
     Runs every item through both JSON and LEAN, computes accuracy
     for each, asserts delta <= 0.03. Also writes a results JSON
     file for the record.
+
+    HARD REQUIREMENT: All items must round-trip losslessly before
+    LLM accuracy is measured. This is the core guarantee.
     """
+    # Round-trip verification FIRST - hard fail if any item is lossy
+    roundtrip_failures = _verify_roundtrip(all_items)
+    assert not roundtrip_failures, (
+        f"ROUND-TRIP GATE FAILED: {len(roundtrip_failures)} items "
+        f"did not round-trip losslessly. IDs: "
+        f"{[f['id'] for f in roundtrip_failures]}"
+    )
+
     json_accuracy, json_details = _run_accuracy(
         ollama_config, prompt_template, all_items, "json"
     )
@@ -100,6 +128,7 @@ def test_accuracy_gate(
     # Print summary for human readability in pytest output.
     print(f"\n--- Benchmark results ({stamp}) ---")
     print(f"Items:             {len(all_items)}")
+    print(f"Round-trip:        100% (verified)")
     print(f"Compression ratio: {compression:.3f}")
     print(f"Accuracy JSON:     {json_accuracy:.3f}")
     print(f"Accuracy LEAN:     {lean_accuracy:.3f}")
