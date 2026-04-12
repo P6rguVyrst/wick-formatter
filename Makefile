@@ -86,6 +86,11 @@ help:
 		sort | \
 		awk 'BEGIN {FS = ".PHONY: |## "}; {printf "\033[36m%-22s\033[0m %s\n", $$2, $$3}'
 
+.PHONY: hooks  ## Set up git hooks for local development
+hooks:
+	git config core.hooksPath .githooks
+	@echo "Git hooks configured to use .githooks/"
+
 .PHONY: docker-build  ## Build Docker image locally
 docker-build:
 	docker build -t wick-formatter:local .
