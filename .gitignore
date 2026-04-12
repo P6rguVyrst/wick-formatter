@@ -10,6 +10,7 @@ __pycache__/
 !.gitattributes
 !.github
 !.editorconfig
+!.gitkeep
 
 # Python build artifacts
 dist/
