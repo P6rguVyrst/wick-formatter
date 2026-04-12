@@ -385,7 +385,46 @@ def _parse_block_value(
 
 
 def decode(text: str) -> Any:
-    """Placeholder top-level decode. Replaced in Task 15."""
-    raise NotImplementedError(
-        "LEAN decoder not yet complete - see Task 15"
-    )
+    """Top-level LEAN decoder. Dispatches by shape of the first line."""
+    if text.endswith("\n"):
+        text = text[:-1]
+    if text == "":
+        raise LeanDecodeError("empty document", line=1, column=1)
+
+    first_line, _, _ = text.partition("\n")
+
+    # Empty-container scalar at the root.
+    if text == "{}":
+        return {}
+    if text == "[]":
+        return []
+
+    # Scalar at the root (no newline, not a header, no `: ` separator).
+    if "\n" not in text and not _HEADER_RE.match(text) and ": " not in text:
+        return parse_scalar(text)
+
+    # Length-prefixed header → tabular, semi-tabular, or block list.
+    if _HEADER_RE.match(first_line):
+        # Block list header has form "[N]:" with NO column names.
+        m = _BLOCK_LIST_HEADER_RE.match(first_line)
+        if m:
+            return parse_block(text)
+        # Tabular vs semi-tabular: semi-tabular has at least one row
+        # containing "\t~\t"; tabular never does.
+        body_lines = text.split("\n")[1:]
+        if any("\t~\t" in row for row in body_lines):
+            return parse_semi_tabular(text)
+        return parse_tabular(text)
+
+    # Dot-flatten lines look like "a.b.c: value"; block lines look
+    # like "key: value" or "key:".
+    #
+    # Distinguishing rule: if any line in the document contains
+    # a tab (indentation or column delimiter), we are in block mode.
+    # Otherwise dot-flatten.
+    if any("\t" in line for line in text.split("\n")):
+        return parse_block(text)
+    # Dot-flatten requires at least one '.' in at least one key
+    # unless the whole document is a flat one-level dict, in which
+    # case dot-flatten and block are identical.
+    return parse_dot_flatten(text)
