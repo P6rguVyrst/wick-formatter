@@ -23,6 +23,7 @@ wheels/
 # Design-history artifacts (brainstorming outputs, scratch docs)
 # Not committed to the repo — local-only record
 playground/
+docs/superpowers/
 
 # Compiled extensions (Python + Rust via maturin, when added)
 *.pyc
