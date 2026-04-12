@@ -68,3 +68,44 @@ def test_render_contains_results_path():
     )
     output = render(report)
     assert "Results: /tmp/results/2026-04-13-120000.json" in output
+
+
+def test_render_table_with_formats():
+    json_fmt = FormatMetrics(
+        name="json",
+        total_chars=2000,
+        compression=None,
+        roundtrip_pass_rate=1.0,
+        roundtrip_failures=[],
+        accuracy=0.462,
+        encode_ms_mean=0.12,
+        decode_ms_mean=0.08,
+    )
+    lean_fmt = FormatMetrics(
+        name="lean",
+        total_chars=1086,
+        compression=0.457,
+        roundtrip_pass_rate=1.0,
+        roundtrip_failures=[],
+        accuracy=0.462,
+        encode_ms_mean=0.18,
+        decode_ms_mean=0.22,
+    )
+    report = BenchmarkReport(
+        run_id="2026-04-13-120000",
+        item_count=52,
+        wtq_count=50,
+        custom_count=2,
+        formats=[json_fmt, lean_fmt],
+        results_path=None,
+    )
+    output = render(report)
+    # Check column headers
+    assert "JSON" in output
+    assert "LEAN" in output
+    # Check metric rows
+    assert "Round-trip" in output
+    assert "Compression" in output
+    assert "Accuracy" in output
+    assert "Encode" in output
+    assert "Decode" in output

@@ -28,6 +28,73 @@ class BenchmarkReport:
     results_path: Path | None
 
 
+def _format_table(formats: list[FormatMetrics]) -> list[str]:
+    """Build column-aligned metrics table."""
+    if not formats:
+        return []
+
+    # Column widths
+    label_width = 20
+    col_width = 12
+
+    lines = []
+
+    # Header row
+    header = " " * label_width
+    for fmt in formats:
+        header += fmt.name.upper().rjust(col_width)
+    lines.append(header)
+
+    # Separator
+    lines.append("─" * (label_width + col_width * len(formats)))
+
+    # Round-trip row
+    row = "Round-trip".ljust(label_width)
+    for fmt in formats:
+        pct = f"{fmt.roundtrip_pass_rate:.0%}"
+        if fmt.roundtrip_failures:
+            pct += "*"
+        row += pct.rjust(col_width)
+    lines.append(row)
+
+    # Compression row
+    row = "Compression".ljust(label_width)
+    for fmt in formats:
+        if fmt.compression is None:
+            val = "—"
+        else:
+            val = f"{fmt.compression:.1%}"
+        row += val.rjust(col_width)
+    lines.append(row)
+
+    # Accuracy row
+    row = "Accuracy".ljust(label_width)
+    for fmt in formats:
+        if fmt.accuracy is None:
+            val = "—"
+        else:
+            val = f"{fmt.accuracy:.1%}"
+        row += val.rjust(col_width)
+    lines.append(row)
+
+    # Encode row
+    row = "Encode (ms/item)".ljust(label_width)
+    for fmt in formats:
+        row += f"{fmt.encode_ms_mean:.2f}".rjust(col_width)
+    lines.append(row)
+
+    # Decode row
+    row = "Decode (ms/item)".ljust(label_width)
+    for fmt in formats:
+        row += f"{fmt.decode_ms_mean:.2f}".rjust(col_width)
+    lines.append(row)
+
+    # Separator
+    lines.append("─" * (label_width + col_width * len(formats)))
+
+    return lines
+
+
 def render(report: BenchmarkReport) -> str:
     """Render report to terminal string."""
     lines = []
@@ -35,7 +102,10 @@ def render(report: BenchmarkReport) -> str:
     lines.append(f"Corpus: {report.item_count} items ({report.wtq_count} WTQ, {report.custom_count} custom)")
     lines.append("")
 
+    lines.extend(_format_table(report.formats))
+
     if report.results_path:
+        lines.append("")
         lines.append(f"Results: {report.results_path}")
 
     return "\n".join(lines)
