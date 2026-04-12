@@ -10,9 +10,25 @@ Grows across Tasks 11-15:
 
 import json
 import re
+from dataclasses import dataclass
 from typing import Any
 
-from wick_formatter.formats.lean.errors import LeanDecodeError
+from wick_formatter.formats.lean.errors import LeanDecodeError, LeanResourceLimitError
+
+
+@dataclass(frozen=True)
+class DecodeLimits:
+    """Resource limits for LEAN decoding to prevent DoS.
+
+    All limits can be set to None to disable the check.
+    """
+
+    max_input_bytes: int | None = 1024 * 1024 * 1024  # 1 GB
+    max_recursion_depth: int | None = 100
+    max_collection_size: int | None = 10_000_000
+
+
+DEFAULT_LIMITS = DecodeLimits()
 
 _INT_LITERAL_RE = re.compile(r"^-?(0x[0-9A-Fa-f]+|0o[0-7]+|\d+)$")
 _FLOAT_LITERAL_RE = re.compile(r"^-?\d+\.\d+([eE][+-]?\d+)?$")
@@ -113,8 +129,16 @@ def parse_header_and_body(text: str) -> tuple[int, list[str], list[str]]:
     return n, keys, body
 
 
-def parse_tabular(text: str) -> list[dict]:
+def parse_tabular(
+    text: str, limits: DecodeLimits | None = None
+) -> list[dict]:
+    if limits is None:
+        limits = DEFAULT_LIMITS
     n, keys, body_lines = parse_header_and_body(text)
+    if limits.max_collection_size is not None and n > limits.max_collection_size:
+        raise LeanResourceLimitError(
+            f"row count {n} exceeds limit of {limits.max_collection_size}"
+        )
     if len(body_lines) != n:
         raise LeanDecodeError(
             f"row count mismatch: header says {n}, got {len(body_lines)}",
@@ -139,8 +163,16 @@ def parse_tabular(text: str) -> list[dict]:
     return rows
 
 
-def parse_semi_tabular(text: str) -> list[dict]:
+def parse_semi_tabular(
+    text: str, limits: DecodeLimits | None = None
+) -> list[dict]:
+    if limits is None:
+        limits = DEFAULT_LIMITS
     n, keys, body_lines = parse_header_and_body(text)
+    if limits.max_collection_size is not None and n > limits.max_collection_size:
+        raise LeanResourceLimitError(
+            f"row count {n} exceeds limit of {limits.max_collection_size}"
+        )
     if len(body_lines) != n:
         raise LeanDecodeError(
             f"row count mismatch: header says {n}, got {len(body_lines)}",
@@ -254,18 +286,20 @@ def _indent_level(line: str) -> int:
     return level
 
 
-def parse_block(text: str) -> Any:
+def parse_block(text: str, limits: DecodeLimits | None = None) -> Any:
     """Parse a LEAN block-encoded document into the original value.
 
     Uses a recursive indent-aware parser.
     """
+    if limits is None:
+        limits = DEFAULT_LIMITS
     lines = text.split("\n")
     # Strip trailing blank lines but not inner blanks.
     while lines and lines[-1] == "":
         lines.pop()
     if not lines:
         raise LeanDecodeError("empty block", line=1, column=1)
-    parsed, consumed = _parse_block_value(lines, 0, base_indent=0)
+    parsed, consumed = _parse_block_value(lines, 0, base_indent=0, limits=limits, depth=0)
     if consumed != len(lines):
         raise LeanDecodeError(
             f"trailing lines after block parse: {lines[consumed]!r}",
@@ -279,6 +313,8 @@ def _parse_single_dict_item(
     lines: list[str],
     start: int,
     base_indent: int,
+    limits: DecodeLimits,
+    depth: int,
 ) -> tuple[dict, int]:
     """Parse exactly one dict from a list item context.
 
@@ -318,7 +354,7 @@ def _parse_single_dict_item(
             if key in result:
                 break
             value, i = _parse_block_value(
-                lines, i + 1, base_indent + 1
+                lines, i + 1, base_indent + 1, limits=limits, depth=depth + 1
             )
             result[key] = value
             continue
@@ -337,6 +373,8 @@ def _parse_block_value(
     lines: list[str],
     start: int,
     base_indent: int,
+    limits: DecodeLimits,
+    depth: int,
 ) -> tuple[Any, int]:
     """Return (parsed_value, next_line_index).
 
@@ -346,6 +384,11 @@ def _parse_block_value(
     - Otherwise it is a dict (lines of form "key: value" or
       "key:" with nested content).
     """
+    if limits.max_recursion_depth is not None and depth > limits.max_recursion_depth:
+        raise LeanResourceLimitError(
+            f"recursion depth {depth} exceeds limit of {limits.max_recursion_depth}"
+        )
+
     if start >= len(lines):
         raise LeanDecodeError(
             "unexpected end of block", line=start + 1, column=1
@@ -369,6 +412,10 @@ def _parse_block_value(
     m = _BLOCK_LIST_HEADER_RE.match(first)
     if m:
         n = int(m.group(1))
+        if limits.max_collection_size is not None and n > limits.max_collection_size:
+            raise LeanResourceLimitError(
+                f"list size {n} exceeds limit of {limits.max_collection_size}"
+            )
         items: list[Any] = []
         i = start + 1
         for _ in range(n):
@@ -396,7 +443,7 @@ def _parse_block_value(
                 and _BLOCK_LIST_HEADER_RE.match(content)
             ):
                 value, i = _parse_block_value(
-                    lines, i, base_indent + 1
+                    lines, i, base_indent + 1, limits=limits, depth=depth + 1
                 )
                 items.append(value)
                 continue
@@ -405,7 +452,7 @@ def _parse_block_value(
                 # Parse the dict at this indent level, but ONLY this one
                 # dict - don't continue to the next list item.
                 item_dict, i = _parse_single_dict_item(
-                    lines, i, base_indent + 1
+                    lines, i, base_indent + 1, limits=limits, depth=depth + 1
                 )
                 items.append(item_dict)
                 continue
@@ -469,7 +516,7 @@ def _parse_block_value(
         if content.endswith(":"):
             key = content[:-1]
             value, i = _parse_block_value(
-                lines, i + 1, base_indent + 1
+                lines, i + 1, base_indent + 1, limits=limits, depth=depth + 1
             )
             result[key] = value
             continue
@@ -481,8 +528,29 @@ def _parse_block_value(
     return result, i
 
 
-def decode(text: str) -> Any:
-    """Top-level LEAN decoder. Dispatches by shape of the first line."""
+def decode(text: str, limits: DecodeLimits | None = None) -> Any:
+    """Top-level LEAN decoder. Dispatches by shape of the first line.
+
+    Args:
+        text: The LEAN-encoded string to decode.
+        limits: Resource limits for decoding. Defaults to DEFAULT_LIMITS.
+                Pass DecodeLimits(max_input_bytes=None, ...) to disable.
+
+    Raises:
+        LeanDecodeError: On parse errors.
+        LeanResourceLimitError: When a resource limit is exceeded.
+    """
+    if limits is None:
+        limits = DEFAULT_LIMITS
+
+    if limits.max_input_bytes is not None:
+        input_size = len(text.encode("utf-8"))
+        if input_size > limits.max_input_bytes:
+            raise LeanResourceLimitError(
+                f"input size {input_size} bytes exceeds limit "
+                f"of {limits.max_input_bytes} bytes"
+            )
+
     if text.endswith("\n"):
         text = text[:-1]
     if text == "":
@@ -507,13 +575,13 @@ def decode(text: str) -> Any:
         # Block list header has form "[N]:" with NO column names.
         m = _BLOCK_LIST_HEADER_RE.match(first_line)
         if m:
-            return parse_block(text)
+            return parse_block(text, limits)
         # Tabular vs semi-tabular: semi-tabular has at least one row
         # containing "\t~\t"; tabular never does.
         body_lines = text.split("\n")[1:]
         if any("\t~\t" in row for row in body_lines):
-            return parse_semi_tabular(text)
-        return parse_tabular(text)
+            return parse_semi_tabular(text, limits)
+        return parse_tabular(text, limits)
 
     # Dot-flatten lines look like "a.b.c: value"; block lines look
     # like "key: value" or "key:".
@@ -522,7 +590,7 @@ def decode(text: str) -> Any:
     # a tab (indentation or column delimiter), we are in block mode.
     # Otherwise dot-flatten.
     if any("\t" in line for line in text.split("\n")):
-        return parse_block(text)
+        return parse_block(text, limits)
     # Dot-flatten requires at least one '.' in at least one key
     # unless the whole document is a flat one-level dict, in which
     # case dot-flatten and block are identical.

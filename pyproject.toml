@@ -16,7 +16,7 @@ packages = ["src/wick_formatter"]
 
 [project]
 name = "wick-formatter"
-version = "0.1.1"
+version = "0.1.2"
 description = "Compact text formats for feeding structured data into LLM contexts."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -38,18 +38,18 @@ classifiers = [
     "Topic :: Text Processing :: Markup",
 ]
 dependencies = [
-    "mcp>=1.0,<2.0",
+    "mcp>=1.27.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0,<9.0",
-    "pytest-cov>=4.0,<6.0",
-    "hypothesis>=6.100,<7.0",
+    "pytest>=9.0.3",
+    "pytest-cov>=7.1.0",
+    "hypothesis>=6.151.12",
 ]
 benchmarks = [
-    "datasets>=2.18,<3.0",
-    "httpx>=0.27,<0.28",
+    "datasets>=2.18",
+    "httpx>=0.28.1",
 ]
 
 [project.scripts]

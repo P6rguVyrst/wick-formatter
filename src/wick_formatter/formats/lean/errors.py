@@ -30,3 +30,13 @@ class LeanDecodeError(LeanError):
         super().__init__(message)
         self.line = line
         self.column = column
+
+
+class LeanResourceLimitError(LeanError):
+    """Raised when a resource limit is exceeded during decode.
+
+    This prevents denial-of-service via maliciously crafted input.
+    """
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
