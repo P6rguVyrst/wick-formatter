@@ -4,12 +4,20 @@ Exposes exactly two tools, `wf_encode` and `wf_decode`, via the
 standard `mcp` stdio server runtime. The server's `instructions`
 field is explicitly empty -- wick-formatter does not steer host
 agents.
+
+Resource limits can be configured via environment variables:
+- WICK_MAX_INPUT_BYTES: Maximum input size in bytes (default: 1GB)
+- WICK_MAX_RECURSION_DEPTH: Maximum nesting depth (default: 100)
+- WICK_MAX_COLLECTION_SIZE: Maximum list/table size (default: 10M)
+
+Set to "0" or empty string to disable a limit (not recommended).
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import os
 import pathlib
 from typing import Any
 
@@ -18,8 +26,37 @@ from mcp.server.stdio import stdio_server
 import mcp.types as types
 
 from wick_formatter import get
-from wick_formatter.formats.lean.errors import LeanError
+from wick_formatter.formats.lean.errors import LeanError, LeanResourceLimitError
+from wick_formatter.formats.lean.decoder import DecodeLimits, DEFAULT_LIMITS
 from wick_formatter._version import __version__
+
+
+def _parse_limit_env(name: str, default: int | None) -> int | None:
+    """Parse an integer limit from environment, or None to disable."""
+    val = os.environ.get(name, "").strip()
+    if not val:
+        return default
+    if val == "0":
+        return None
+    return int(val)
+
+
+def _load_limits() -> DecodeLimits:
+    """Load decode limits from environment variables, falling back to DEFAULT_LIMITS."""
+    return DecodeLimits(
+        max_input_bytes=_parse_limit_env(
+            "WICK_MAX_INPUT_BYTES", DEFAULT_LIMITS.max_input_bytes
+        ),
+        max_recursion_depth=_parse_limit_env(
+            "WICK_MAX_RECURSION_DEPTH", DEFAULT_LIMITS.max_recursion_depth
+        ),
+        max_collection_size=_parse_limit_env(
+            "WICK_MAX_COLLECTION_SIZE", DEFAULT_LIMITS.max_collection_size
+        ),
+    )
+
+
+_LIMITS = _load_limits()
 
 _SERVER_NAME = "wick-formatter"
 
@@ -88,9 +125,16 @@ async def _call_tool(
             return _ok(encoded)
         if name == "wf_decode":
             text = arguments["text"]
-            decoded = fmt.decode(text)
+            # Use configured limits for LEAN format
+            if fmt_name == "lean":
+                from wick_formatter.formats.lean.decoder import decode as lean_decode
+                decoded = lean_decode(text, limits=_LIMITS)
+            else:
+                decoded = fmt.decode(text)
             return _ok(json.dumps(decoded))
         return _err(f"wick-formatter: unknown tool {name!r}")
+    except LeanResourceLimitError as exc:
+        return _err(f"wick-formatter: resource limit exceeded: {exc}")
     except LeanError as exc:
         return _err(f"wick-formatter: {exc}")
     except Exception as exc:

@@ -109,6 +109,49 @@ decoded = decode(encoded)
 assert decoded == data
 ```
 
+## Resource Limits
+
+The decoder enforces configurable limits to prevent denial-of-service
+when processing untrusted input:
+
+| Limit | Default | Environment Variable |
+|-------|---------|---------------------|
+| Input size | 1 GB | `WICK_MAX_INPUT_BYTES` |
+| Recursion depth | 100 | `WICK_MAX_RECURSION_DEPTH` |
+| Collection size | 10M items | `WICK_MAX_COLLECTION_SIZE` |
+
+### Python API
+
+```python
+from wick_formatter.formats.lean import decode, DecodeLimits
+
+# Custom limits
+result = decode(text, limits=DecodeLimits(
+    max_input_bytes=10 * 1024 * 1024,  # 10 MB
+    max_recursion_depth=50,
+    max_collection_size=100_000,
+))
+
+# Disable limits (not recommended for untrusted input)
+result = decode(text, limits=DecodeLimits(
+    max_input_bytes=None,
+    max_recursion_depth=None,
+    max_collection_size=None,
+))
+```
+
+### MCP Server
+
+Set environment variables before starting the server:
+
+```sh
+export WICK_MAX_INPUT_BYTES=10485760  # 10 MB
+export WICK_MAX_RECURSION_DEPTH=50
+wick-formatter-mcp
+```
+
+Set to `0` to disable a limit (not recommended).
+
 ## MCP Server Setup
 
 For Claude Code or Codex integration:
