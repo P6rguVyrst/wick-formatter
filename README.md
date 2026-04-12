@@ -83,6 +83,43 @@ The full round-trip contract — including the `~`-marker semi-tabular
 path, dot-flatten, and block encodings — is documented in
 [`docs/SPEC.md`](docs/SPEC.md).
 
+## Python API
+
+```python
+from wick_formatter import get, decode
+
+# Get the LEAN format encoder
+lean = get("lean")
+
+# Encode tabular data
+data = [{"name": "Alice", "score": 95}, {"name": "Bob", "score": 87}]
+encoded = lean.encode(data)
+print(encoded)
+# name|score
+# Alice|95
+# Bob|87
+
+# Decode back to original
+decoded = decode(encoded)
+assert decoded == data
+```
+
+## MCP Server Setup
+
+For Claude Code or Codex integration:
+
+```sh
+git clone https://github.com/p6rguvyrst/wick-formatter
+cd wick-formatter
+make client-claude   # or: make client-codex
+```
+
+Check status: `make client-status`
+
+Remove: `make client-clean`
+
+Requires `jq` for JSON manipulation. Install with `brew install jq` (macOS) or `apt install jq` (Linux).
+
 ## Format specification
 
 The complete LEAN format specification, including the encoder
