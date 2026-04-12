@@ -109,6 +109,27 @@ def _format_footnotes(formats: list[FormatMetrics]) -> list[str]:
     return lines
 
 
+def to_json(report: BenchmarkReport) -> dict:
+    """Serialize report for JSON results file."""
+    summary = {}
+    for fmt in report.formats:
+        name = fmt.name
+        summary[f"compression_{name}"] = round(fmt.compression, 4) if fmt.compression is not None else None
+        summary[f"roundtrip_{name}"] = round(fmt.roundtrip_pass_rate, 4)
+        summary[f"accuracy_{name}"] = round(fmt.accuracy, 4) if fmt.accuracy is not None else None
+        summary[f"encode_ms_{name}"] = round(fmt.encode_ms_mean, 4)
+        summary[f"decode_ms_{name}"] = round(fmt.decode_ms_mean, 4)
+
+    return {
+        "run_id": report.run_id,
+        "item_count": report.item_count,
+        "wtq_count": report.wtq_count,
+        "custom_count": report.custom_count,
+        "results_path": str(report.results_path) if report.results_path else None,
+        "summary": summary,
+    }
+
+
 def render(report: BenchmarkReport) -> str:
     """Render report to terminal string."""
     lines = []

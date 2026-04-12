@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from tests.benchmarks.reporter import FormatMetrics, BenchmarkReport, render
+from tests.benchmarks.reporter import FormatMetrics, BenchmarkReport, render, to_json
 
 
 def test_format_metrics_instantiation():
@@ -109,6 +109,33 @@ def test_render_table_with_formats():
     assert "Accuracy" in output
     assert "Encode" in output
     assert "Decode" in output
+
+
+def test_to_json_returns_dict():
+    json_fmt = FormatMetrics(
+        name="json",
+        total_chars=2000,
+        compression=None,
+        roundtrip_pass_rate=1.0,
+        roundtrip_failures=[],
+        accuracy=0.462,
+        encode_ms_mean=0.12,
+        decode_ms_mean=0.08,
+    )
+    report = BenchmarkReport(
+        run_id="2026-04-13-120000",
+        item_count=52,
+        wtq_count=50,
+        custom_count=2,
+        formats=[json_fmt],
+        results_path=Path("/tmp/results.json"),
+    )
+    result = to_json(report)
+    assert result["run_id"] == "2026-04-13-120000"
+    assert result["item_count"] == 52
+    assert result["summary"]["compression_json"] is None
+    assert result["summary"]["accuracy_json"] == 0.462
+    assert result["summary"]["encode_ms_json"] == 0.12
 
 
 def test_render_footnotes_for_roundtrip_failures():
