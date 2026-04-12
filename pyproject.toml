@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wick_formatter"]
+
+# Future: when adding Rust native extension, switch to maturin:
+# [build-system]
+# requires = ["maturin>=1.4,<2.0"]
+# build-backend = "maturin"
+# [tool.maturin]
+# features = ["pyo3/extension-module"]
+# python-source = "src"
+# module-name = "wick_formatter._native"
+
+[project]
+name = "wick-formatter"
+version = "0.1.0"
+description = "Compact text formats for feeding structured data into LLM contexts."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [
+    { name = "wick-formatter contributors" },
+]
+keywords = ["llm", "format", "encoding", "lean", "mcp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Text Processing :: Markup",
+]
+dependencies = [
+    "mcp>=1.0,<2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<9.0",
+    "pytest-cov>=4.0,<6.0",
+    "hypothesis>=6.100,<7.0",
+]
+benchmarks = [
+    "datasets>=2.18,<3.0",
+    "httpx>=0.27,<0.28",
+]
+
+[project.scripts]
+wick-formatter = "wick_formatter.cli:main"
+
