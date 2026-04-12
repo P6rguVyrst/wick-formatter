@@ -1974,6 +1974,14 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
 ]
+zon = [
+    { name = "zon-format" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "zon-format" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -1983,8 +1991,12 @@ requires-dist = [
     { name = "mcp", specifier = ">=1.27.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0.3" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=7.1.0" },
+    { name = "zon-format", marker = "extra == 'zon'", git = "https://github.com/P6rguVyrst/ZON.git?subdirectory=zon-format&rev=main" },
 ]
-provides-extras = ["dev", "benchmarks"]
+provides-extras = ["dev", "benchmarks", "zon"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "zon-format", git = "https://github.com/P6rguVyrst/ZON.git?subdirectory=zon-format&rev=main" }]
 
 [[package]]
 name = "xxhash"
@@ -2210,3 +2222,8 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/51/47/3fa2286c3cb162c71cdb34c4224d5745a1ceceb391b2bd9b19b668a8d724/yarl-1.23.0-cp314-cp314t-win_arm64.whl", hash = "sha256:44bb7bef4ea409384e3f8bc36c063d77ea1b8d4a5b2706956c0d6695f07dcc25", size = 86041, upload-time = "2026-03-01T22:07:49.026Z" },
     { url = "https://files.pythonhosted.org/packages/69/68/c8739671f5699c7dc470580a4f821ef37c32c4cb0b047ce223a7f115757f/yarl-1.23.0-py3-none-any.whl", hash = "sha256:a2df6afe50dea8ae15fa34c9f824a3ee958d785fd5d089063d960bae1daa0a3f", size = 48288, upload-time = "2026-03-01T22:07:51.388Z" },
 ]
+
+[[package]]
+name = "zon-format"
+version = "1.2.1"
+source = { git = "https://github.com/P6rguVyrst/ZON.git?subdirectory=zon-format&rev=main#5b5c7f83f3b7ae59d5ec916a71154105702c44e5" }

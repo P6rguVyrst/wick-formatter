@@ -93,12 +93,26 @@ def test_accuracy_gate(
         ollama_config, prompt_template, all_items, "lean"
     )
 
+    # ZON is optional
+    try:
+        get("zon")
+        zon_accuracy, zon_details = _run_accuracy(
+            ollama_config, prompt_template, all_items, "zon"
+        )
+    except ValueError:
+        zon_accuracy, zon_details = None, []
+
     delta = json_accuracy - lean_accuracy
 
-    # Compute compression ratio for the combined report.
+    # Compute compression ratios.
     json_chars = sum(d["chars"] for d in json_details)
     lean_chars = sum(d["chars"] for d in lean_details)
-    compression = 1 - (lean_chars / json_chars) if json_chars else 0.0
+    lean_compression = 1 - (lean_chars / json_chars) if json_chars else 0.0
+
+    zon_compression = None
+    if zon_details:
+        zon_chars = sum(d["chars"] for d in zon_details)
+        zon_compression = 1 - (zon_chars / json_chars) if json_chars else 0.0
 
     # Write results JSON.
     _RESULTS_DIR.mkdir(exist_ok=True)
@@ -111,27 +125,34 @@ def test_accuracy_gate(
         "quick": is_quick,
         "item_count": len(all_items),
         "summary": {
-            "compression_ratio": round(compression, 4),
+            "compression_lean": round(lean_compression, 4),
+            "compression_zon": round(zon_compression, 4) if zon_compression else None,
             "accuracy_json": round(json_accuracy, 4),
             "accuracy_lean": round(lean_accuracy, 4),
+            "accuracy_zon": round(zon_accuracy, 4) if zon_accuracy else None,
             "accuracy_delta": round(delta, 4),
-            "compression_gate_pass": compression >= 0.30,
+            "compression_gate_pass": lean_compression >= 0.30,
             "accuracy_gate_pass": delta <= 0.03,
-            "overall_pass": compression >= 0.30 and delta <= 0.03,
+            "overall_pass": lean_compression >= 0.30 and delta <= 0.03,
         },
         "details_json": json_details,
         "details_lean": lean_details,
+        "details_zon": zon_details if zon_details else None,
     }
     path = _RESULTS_DIR / f"{stamp}.json"
     path.write_text(json.dumps(results, indent=2))
 
-    # Print summary for human readability in pytest output.
+    # Print summary.
     print(f"\n--- Benchmark results ({stamp}) ---")
     print(f"Items:             {len(all_items)}")
     print(f"Round-trip:        100% (verified)")
-    print(f"Compression ratio: {compression:.3f}")
+    print(f"Compression LEAN:  {lean_compression:.3f}")
+    if zon_compression:
+        print(f"Compression ZON:   {zon_compression:.3f}")
     print(f"Accuracy JSON:     {json_accuracy:.3f}")
     print(f"Accuracy LEAN:     {lean_accuracy:.3f}")
+    if zon_accuracy:
+        print(f"Accuracy ZON:      {zon_accuracy:.3f}")
     print(f"Accuracy delta:    {delta:.3f}")
     print(f"Results:           {path}")
 
