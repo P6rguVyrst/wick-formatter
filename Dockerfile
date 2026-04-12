@@ -22,6 +22,11 @@ RUN uv export --frozen --no-dev > requirements.txt && \
 # Stage 2: Runtime
 FROM python:3.12-slim@sha256:804ddf3251a60bbf9c92e73b7566c40428d54d0e79d3428194edf40da6521286
 
+# Apply security updates to base image packages
+RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
+    rm -rf /var/lib/apt/lists/*
+
 # Create non-root user
 RUN groupadd --gid 10001 wickformatter && \
     useradd --uid 10001 --gid wickformatter --shell /bin/false --no-create-home wickformatter

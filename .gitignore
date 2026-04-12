@@ -11,6 +11,7 @@ __pycache__/
 !.github
 !.editorconfig
 !.gitkeep
+!.trivyignore
 
 # Python build artifacts
 dist/
