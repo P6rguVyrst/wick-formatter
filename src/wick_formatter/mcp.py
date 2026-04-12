@@ -60,10 +60,18 @@ async def _list_tools() -> list[types.Tool]:
     ]
 
 
+def _err(msg: str) -> list[types.TextContent]:
+    return [types.TextContent(type="text", text=msg)]
+
+
+def _ok(text: str) -> list[types.TextContent]:
+    return [types.TextContent(type="text", text=text)]
+
+
 @server.call_tool()
 async def _call_tool(
     name: str, arguments: dict[str, Any] | None
-) -> types.CallToolResult:
+) -> list[types.TextContent]:
     if arguments is None:
         arguments = {}
 
@@ -71,48 +79,22 @@ async def _call_tool(
     try:
         fmt = get(fmt_name)
     except ValueError as exc:
-        return types.CallToolResult(
-            content=[types.TextContent(type="text", text=f"wick-formatter: {exc}")],
-            isError=True,
-        )
+        return _err(f"wick-formatter: unknown format {fmt_name!r}: {exc}")
 
     try:
         if name == "wf_encode":
             value = arguments["value"]
             encoded = fmt.encode(value)
-            return types.CallToolResult(
-                content=[types.TextContent(type="text", text=encoded)],
-                isError=False,
-            )
+            return _ok(encoded)
         if name == "wf_decode":
             text = arguments["text"]
             decoded = fmt.decode(text)
-            return types.CallToolResult(
-                content=[types.TextContent(type="text", text=json.dumps(decoded))],
-                isError=False,
-            )
-        return types.CallToolResult(
-            content=[
-                types.TextContent(
-                    type="text", text=f"wick-formatter: unknown tool {name!r}"
-                )
-            ],
-            isError=True,
-        )
+            return _ok(json.dumps(decoded))
+        return _err(f"wick-formatter: unknown tool {name!r}")
     except LeanError as exc:
-        return types.CallToolResult(
-            content=[types.TextContent(type="text", text=f"wick-formatter: {exc}")],
-            isError=True,
-        )
+        return _err(f"wick-formatter: {exc}")
     except Exception as exc:
-        return types.CallToolResult(
-            content=[
-                types.TextContent(
-                    type="text", text=f"wick-formatter: unexpected error: {exc}"
-                )
-            ],
-            isError=True,
-        )
+        return _err(f"wick-formatter: unexpected error: {exc}")
 
 
 async def _run() -> None:
