@@ -51,4 +51,7 @@ def test_list_formats_sorted():
     z = Format("zzz", "0.1.0", "z", _dummy_encode, _dummy_decode)
     register(z)
     register(a)
-    assert [f.name for f in list_formats()] == ["aaa", "zzz"]
+    names = [f.name for f in list_formats()]
+    # Expect the two registered formats plus any bundled formats (e.g., json)
+    assert "aaa" in names and "zzz" in names
+    assert names == sorted(names)
