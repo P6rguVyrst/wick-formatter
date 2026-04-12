@@ -38,7 +38,7 @@ classifiers = [
     "Topic :: Text Processing :: Markup",
 ]
 dependencies = [
-    "mcp>=1.0,<2.0",
+    "mcp>=1.27.0,<2.0",
 ]
 
 [project.optional-dependencies]
