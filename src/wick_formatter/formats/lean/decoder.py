@@ -183,6 +183,64 @@ def parse_semi_tabular(text: str) -> list[dict]:
     return rows
 
 
+def _set_dotted_path(root: dict, path: list[str], value: Any) -> None:
+    """Set `value` at `path` in `root`, creating dicts/lists as needed."""
+    cur: Any = root
+    for i, seg in enumerate(path):
+        is_last = i == len(path) - 1
+        next_seg = path[i + 1] if not is_last else None
+        next_is_index = next_seg is not None and next_seg.isdigit()
+
+        if seg.isdigit():
+            idx = int(seg)
+            if not isinstance(cur, list):
+                raise LeanDecodeError(
+                    f"expected list at segment {seg!r}",
+                    line=1,
+                    column=1,
+                )
+            while len(cur) <= idx:
+                cur.append(None)
+            if is_last:
+                cur[idx] = value
+            else:
+                if cur[idx] is None:
+                    cur[idx] = [] if next_is_index else {}
+                cur = cur[idx]
+        else:
+            if not isinstance(cur, dict):
+                raise LeanDecodeError(
+                    f"expected dict at segment {seg!r}",
+                    line=1,
+                    column=1,
+                )
+            if is_last:
+                cur[seg] = value
+            else:
+                if seg not in cur:
+                    cur[seg] = [] if next_is_index else {}
+                cur = cur[seg]
+
+
+def parse_dot_flatten(text: str) -> dict:
+    """Parse a LEAN dot-flatten body into a nested dict."""
+    root: dict = {}
+    for idx, line in enumerate(text.split("\n"), start=1):
+        if not line:
+            continue
+        key_part, sep, val_part = line.partition(": ")
+        if not sep:
+            raise LeanDecodeError(
+                f"dot-flatten line missing ': ' separator: {line!r}",
+                line=idx,
+                column=1,
+            )
+        value = parse_scalar(val_part, line=idx, column=len(key_part) + 3)
+        segments = key_part.split(".")
+        _set_dotted_path(root, segments, value)
+    return root
+
+
 def decode(text: str) -> Any:
     """Placeholder top-level decode. Replaced in Task 15."""
     raise NotImplementedError(
