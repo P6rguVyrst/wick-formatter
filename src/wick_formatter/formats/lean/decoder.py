@@ -275,6 +275,64 @@ def parse_block(text: str) -> Any:
     return parsed
 
 
+def _parse_single_dict_item(
+    lines: list[str],
+    start: int,
+    base_indent: int,
+) -> tuple[dict, int]:
+    """Parse exactly one dict from a list item context.
+
+    Unlike _parse_block_value's dict mode, this stops after parsing
+    one complete dict - it doesn't continue to the next list item.
+    """
+    result: dict = {}
+    i = start
+    while i < len(lines):
+        line = lines[i]
+        level = _indent_level(line)
+        # Stop if we're back to the list's indent level or less
+        if level < base_indent:
+            break
+        # Skip blank lines but treat them as potential item separators
+        if line.strip() == "":
+            break
+        # Only process lines at exactly our indent level
+        if level > base_indent:
+            # This shouldn't happen if called correctly
+            raise LeanDecodeError(
+                f"unexpected indent at line {i + 1}",
+                line=i + 1,
+                column=1,
+            )
+        content = line[base_indent:]
+        if ":" not in content:
+            # Not a dict entry - we've reached the end of this dict
+            break
+        # A list header at our indent level means we've reached the next
+        # list item, not a dict key.
+        if _BLOCK_LIST_HEADER_RE.match(content):
+            break
+        if content.endswith(":"):
+            key = content[:-1]
+            # Key repetition means new dict item in the list
+            if key in result:
+                break
+            value, i = _parse_block_value(
+                lines, i + 1, base_indent + 1
+            )
+            result[key] = value
+            continue
+        key, _, val_part = content.partition(": ")
+        # Key repetition means new dict item in the list
+        if key in result:
+            break
+        result[key] = parse_scalar(
+            val_part, line=i + 1, column=level + len(key) + 3
+        )
+        i += 1
+    return result, i
+
+
 def _parse_block_value(
     lines: list[str],
     start: int,
@@ -293,12 +351,25 @@ def _parse_block_value(
             "unexpected end of block", line=start + 1, column=1
         )
     first = lines[start][base_indent:]
+
+    # Check for scalar value (not a list header, not a dict entry).
+    # This handles cases like:
+    #   key:
+    #       _
+    # where the nested value is a single scalar. Also handles empty
+    # container literals {} and [] which are valid scalars.
+    if first in ("{}", "[]") or (":" not in first and not first.startswith("[")):
+        return parse_scalar(first, line=start + 1, column=base_indent + 1), start + 1
+
     m = _BLOCK_LIST_HEADER_RE.match(first)
     if m:
         n = int(m.group(1))
         items: list[Any] = []
         i = start + 1
         for _ in range(n):
+            # Skip blank lines (used as item separators)
+            while i < len(lines) and lines[i].strip() == "":
+                i += 1
             if i >= len(lines):
                 raise LeanDecodeError(
                     "unexpected end of list",
@@ -325,21 +396,41 @@ def _parse_block_value(
                 items.append(value)
                 continue
             if content.endswith(":"):
-                # Nested dict starts on the next line.
-                value, i = _parse_block_value(
+                # List item is a dict whose first key has a nested value.
+                # Parse the dict at this indent level, but ONLY this one
+                # dict - don't continue to the next list item.
+                item_dict, i = _parse_single_dict_item(
                     lines, i, base_indent + 1
                 )
-                items.append(value)
+                items.append(item_dict)
                 continue
             # Check for inline dict entry (key: value).
+            # A multi-key dict spans multiple lines, so we consume
+            # lines until we see a blank line (item separator), a
+            # key we've already seen, or the indent changes.
             if ": " in content:
-                key, _, val_part = content.partition(": ")
-                items.append({
-                    key: parse_scalar(
-                        val_part, line=i + 1, column=level + len(key) + 3
+                current_dict: dict = {}
+                while i < len(lines):
+                    # Blank line = end of this dict item
+                    if lines[i].strip() == "":
+                        break
+                    line_content = lines[i][base_indent + 1:]
+                    line_level = _indent_level(lines[i])
+                    # Stop if indent changes
+                    if line_level != base_indent + 1:
+                        break
+                    # Stop if not a key: value line
+                    if ": " not in line_content or line_content.endswith(":"):
+                        break
+                    key, _, val_part = line_content.partition(": ")
+                    # Stop if key repeats (starts new dict in list)
+                    if key in current_dict:
+                        break
+                    current_dict[key] = parse_scalar(
+                        val_part, line=i + 1, column=line_level + len(key) + 3
                     )
-                })
-                i += 1
+                    i += 1
+                items.append(current_dict)
                 continue
             # Scalar item.
             items.append(

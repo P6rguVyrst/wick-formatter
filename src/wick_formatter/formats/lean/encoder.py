@@ -30,6 +30,20 @@ _INT_LITERAL_RE = re.compile(r"^-?(0x[0-9A-Fa-f]+|0o[0-7]+|\d+)$")
 # Float literal pattern (decimal point required).
 _FLOAT_LITERAL_RE = re.compile(r"^-?\d+\.\d+([eE][+-]?\d+)?$")
 
+# Scientific notation without decimal (e.g., "1e10", "0e0").
+_FLOAT_EXP_RE = re.compile(r"^-?\d+[eE][+-]?\d+$")
+
+
+def _is_tabular_cell(value: Any) -> bool:
+    """True if value can be encoded as a single tabular cell.
+
+    Tabular cells must be scalars or empty containers. Non-empty
+    dicts/lists require block encoding.
+    """
+    if isinstance(value, (dict, list)):
+        return len(value) == 0
+    return isinstance(value, (bool, int, float, str, type(None)))
+
 
 def _is_bare_string_candidate(s: str) -> bool:
     if not s:
@@ -41,6 +55,8 @@ def _is_bare_string_candidate(s: str) -> bool:
     if _INT_LITERAL_RE.match(s):
         return False
     if _FLOAT_LITERAL_RE.match(s):
+        return False
+    if _FLOAT_EXP_RE.match(s):
         return False
     return True
 
@@ -190,13 +206,21 @@ def encode_dot_flatten(value: Any, path: tuple = ()) -> str:
 
 def is_tabular_shape(value: Any) -> bool:
     """True iff value is a non-empty list of dicts with identical
-    key orders."""
+    key orders, at least one key, and all values are scalars."""
     if not isinstance(value, list) or len(value) == 0:
         return False
     if not all(isinstance(item, dict) for item in value):
         return False
     first_keys = list(value[0].keys())
-    return all(list(item.keys()) == first_keys for item in value)
+    if len(first_keys) == 0:
+        return False  # Empty dicts can't use tabular (no columns)
+    if not all(list(item.keys()) == first_keys for item in value):
+        return False
+    # All values must be tabular-cell-compatible (scalars or empty containers)
+    for item in value:
+        if not all(_is_tabular_cell(v) for v in item.values()):
+            return False
+    return True
 
 
 def encode_tabular(rows: list, path: tuple = ()) -> str:
@@ -229,6 +253,30 @@ def _indent(text: str, level: int) -> str:
     return "\n".join(tab + line for line in text.split("\n"))
 
 
+def _needs_dict_separators(items: list) -> bool:
+    """Check if a list of items needs blank line separators between dicts.
+
+    The decoder uses key repetition to detect dict boundaries: when it sees
+    a key that's already in the current dict, it knows a new dict starts.
+    This only works if the second dict's FIRST key was already in the first
+    dict. If it wasn't, the decoder would merge them.
+
+    Returns True if any adjacent dict pair would merge without a separator.
+    """
+    dicts = [item for item in items if isinstance(item, dict) and len(item) > 0]
+    if len(dicts) < 2:
+        return False
+    for i in range(len(dicts) - 1):
+        keys_a = set(dicts[i].keys())
+        # Get the first key of the next dict (insertion order)
+        first_key_b = next(iter(dicts[i + 1].keys()))
+        # If the next dict's first key isn't in the current dict,
+        # the decoder would merge them - we need a separator.
+        if first_key_b not in keys_a:
+            return True
+    return False
+
+
 def encode_block(value: Any, path: tuple = ()) -> str:
     """Encode any value in block strategy.
 
@@ -245,13 +293,22 @@ def encode_block(value: Any, path: tuple = ()) -> str:
         if len(value) == 0:
             return "{}"
         lines: list[str] = []
+        # If any value is a non-empty container, use block format for
+        # ALL keys. This ensures consistent encoding that the decoder
+        # can parse unambiguously.
+        has_nested = any(
+            isinstance(v, (dict, list)) and len(v) > 0
+            for v in value.values()
+        )
         for k, v in value.items():
             validated = _validate_key(k, path + (k,))
-            if isinstance(v, (dict, list)) and len(v) > 0:
+            if has_nested:
+                # Use block format: key on one line, value indented
                 sub = encode_block(v, path + (k,))
                 lines.append(f"{validated}:")
                 lines.append(_indent(sub, 1))
             else:
+                # Use inline format: key: value
                 lines.append(f"{validated}: {encode_scalar(v, path + (k,))}")
         return "\n".join(lines)
 
@@ -259,9 +316,16 @@ def encode_block(value: Any, path: tuple = ()) -> str:
     if len(value) == 0:
         return "[]"
     lines = [f"[{len(value)}]:"]
+    # Determine if blank line separators are needed between dict items.
+    # Separators are needed when adjacent dicts have disjoint key sets,
+    # since the decoder can't use key repetition to detect boundaries.
+    needs_separator = _needs_dict_separators(value)
     for i, item in enumerate(value):
         if isinstance(item, (dict, list)) and len(item) > 0:
             sub = encode_block(item, path + (i,))
+            # Add blank line separator before dict items (except first)
+            if needs_separator and i > 0 and isinstance(item, dict):
+                lines.append("")
             lines.append(_indent(sub, 1))
         else:
             lines.append("\t" + encode_scalar(item, path + (i,)))
@@ -282,7 +346,7 @@ def is_semi_tabular_shape(value: Any) -> bool:
     - every element is a dict,
     - the common key set is non-empty,
     - at least one element has extras,
-    - all extras are scalar (not dict / list).
+    - all values (common and extras) are scalar (not dict / list).
     """
     if not isinstance(value, list) or len(value) == 0:
         return False
@@ -295,12 +359,10 @@ def is_semi_tabular_shape(value: Any) -> bool:
     has_extras = any(set(item.keys()) - common for item in value)
     if not has_extras:
         return False
+    # All values (both common columns and extras) must be scalars
     for item in value:
-        for k in set(item.keys()) - common:
-            v = item[k]
-            if isinstance(v, (dict, list)):
-                if len(v) > 0:
-                    return False
+        if not all(_is_tabular_cell(v) for v in item.values()):
+            return False
     return True
 
 
