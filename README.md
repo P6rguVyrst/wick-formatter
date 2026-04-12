@@ -1,5 +1,10 @@
 # wick-formatter
 
+[![CI](https://github.com/P6rguVyrst/wick-formatter/actions/workflows/ci.yml/badge.svg)](https://github.com/P6rguVyrst/wick-formatter/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/P6rguVyrst/wick-formatter/branch/main/graph/badge.svg)](https://codecov.io/gh/P6rguVyrst/wick-formatter)
+[![PyPI version](https://img.shields.io/pypi/v/wick-formatter.svg)](https://pypi.org/project/wick-formatter/)
+[![Docker](https://img.shields.io/badge/ghcr.io-wick--formatter-blue)](https://ghcr.io/p6rguvyrst/wick-formatter)
+
 Compact text formats for feeding structured data into LLM contexts.
 Python library, CLI, and stdio MCP server.
 
