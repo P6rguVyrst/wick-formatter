@@ -121,3 +121,68 @@ def encode_scalar(value: Any, path: tuple = ()) -> str:
     raise LeanEncodeError(
         f"unsupported type {type(value).__name__}", path=path
     )
+
+
+_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_\-]*$")
+
+
+def _validate_key(key: Any, path: tuple) -> str:
+    if not isinstance(key, str):
+        raise LeanEncodeError(
+            f"dict key must be str, got {type(key).__name__}",
+            path=path,
+        )
+    if not _KEY_RE.match(key):
+        raise LeanEncodeError(
+            f"invalid key {key!r}: must match [A-Za-z_][A-Za-z0-9_-]*",
+            path=path,
+        )
+    return key
+
+
+def _dot_flatten_walk(
+    value: Any,
+    prefix: tuple[str, ...],
+    path: tuple,
+) -> list[tuple[str, str]]:
+    """Walk a value, yielding (dotted_path, encoded_scalar) pairs.
+
+    Non-empty lists and dicts recurse; scalars terminate. Empty
+    containers are encoded via encode_scalar as {} / [] literals.
+    """
+    if isinstance(value, dict) and len(value) > 0:
+        results: list[tuple[str, str]] = []
+        for k, v in value.items():
+            validated = _validate_key(k, path + (k,))
+            results.extend(
+                _dot_flatten_walk(v, prefix + (validated,), path + (k,))
+            )
+        return results
+
+    if isinstance(value, list) and len(value) > 0:
+        results = []
+        for i, item in enumerate(value):
+            results.extend(
+                _dot_flatten_walk(item, prefix + (str(i),), path + (i,))
+            )
+        return results
+
+    # scalar or empty container
+    return [(".".join(prefix), encode_scalar(value, path))]
+
+
+def encode_dot_flatten(value: Any, path: tuple = ()) -> str:
+    """Encode a dict as LEAN dot-flatten form.
+
+    Empty dict returns an empty string. The caller is responsible
+    for not passing a non-dict top-level value here.
+    """
+    if not isinstance(value, dict):
+        raise LeanEncodeError(
+            "encode_dot_flatten expects a dict at the top level",
+            path=path,
+        )
+    if len(value) == 0:
+        return ""
+    pairs = _dot_flatten_walk(value, (), path)
+    return "\n".join(f"{p}: {v}" for p, v in pairs)
