@@ -27,4 +27,10 @@ harness.
 
 ### Fixed
 
-- _nothing yet_
+- **SPEC.md §2.6 pseudocode bug**: Changed `len(dot) < len(block)` to
+  `len(dot) <= len(block)` so ties correctly go to dot-flatten per the
+  English description in rule 2.
+- **SPEC.md §2.6 pseudocode bug**: Changed semi-tabular picker to validate
+  ALL values (common columns AND extras) are scalars, not just extras.
+  Semi-tabular cells use scalar encoding per §2.3.1, so common column
+  values must also be scalars.

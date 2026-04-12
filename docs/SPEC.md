@@ -545,7 +545,8 @@ def pick(v):
     if isinstance(v, dict):
         dot = try_dot_flatten(v)
         block = encode_block(v)
-        if dot is not None and len(dot) < len(block):
+        # Ties go to dot-flatten (use <=, not <)
+        if dot is not None and len(dot) <= len(block):
             return ("dot", dot)
         return ("block", block)
 
@@ -564,12 +565,14 @@ def pick(v):
 
         common = set.intersection(*(set(item.keys()) for item in v))
         if common:
-            all_extras_scalar = all(
-                not isinstance(item[k], (dict, list))
+            # All values (common AND extras) must be scalars or empty
+            # containers, since semi-tabular cells use scalar encoding.
+            all_values_scalar = all(
+                not isinstance(val, (dict, list)) or len(val) == 0
                 for item in v
-                for k in set(item.keys()) - common
+                for val in item.values()
             )
-            if all_extras_scalar:
+            if all_values_scalar:
                 return ("semi-tabular", encode_semi(v, common))
 
     return ("block", encode_block(v))
