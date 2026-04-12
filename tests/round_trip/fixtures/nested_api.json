@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "code": 200,
+  "data": {
+    "user": {
+      "id": 42,
+      "name": "alice"
+    },
+    "token": "abc-123"
+  }
+}
