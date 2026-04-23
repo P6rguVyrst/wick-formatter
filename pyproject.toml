@@ -43,6 +43,7 @@ classifiers = [
 ]
 dependencies = [
     "mcp>=1.27.0",
+    "zon-format==1.2.3",
 ]
 
 [project.optional-dependencies]
@@ -54,10 +55,10 @@ dev = [
 benchmarks = [
     "datasets>=2.18",
     "httpx>=0.28.1",
-    "zon-format @ git+https://github.com/P6rguVyrst/ZON.git@main#subdirectory=zon-format",
+    "zon-format>=1.2.3",
 ]
 zon = [
-    "zon-format @ git+https://github.com/P6rguVyrst/ZON.git@main#subdirectory=zon-format",
+    "zon-format>=1.2.3",
 ]
 
 [project.scripts]
@@ -66,6 +67,6 @@ wick-formatter-mcp = "wick_formatter.mcp:main"
 
 [dependency-groups]
 dev = [
-    "zon-format @ git+https://github.com/P6rguVyrst/ZON.git@main#subdirectory=zon-format",
+    "zon-format>=1.2.3",
 ]
 
