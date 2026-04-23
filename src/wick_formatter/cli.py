@@ -39,8 +39,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "command",
         nargs="?",
-        choices=["encode", "decode"],
+        choices=["encode", "decode", "benchmark"],
         help="Subcommand to run.",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=50,
+        help="Max WTQ items for benchmark (default: 50).",
     )
     return parser
 
@@ -55,8 +61,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command is None:
-        parser.error("no subcommand given (expected encode or decode)")
+        parser.error("no subcommand given (expected encode, decode, or benchmark)")
         return 2  # unreachable
+
+    if args.command == "benchmark":
+        from wick_formatter.benchmark import run
+        return run(limit=args.limit)
 
     try:
         fmt = get(args.format)

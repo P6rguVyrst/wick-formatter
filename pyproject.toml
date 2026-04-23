@@ -2,6 +2,10 @@
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.metadata]
+# TODO: remove once zon-format is published to PyPI
+allow-direct-references = true
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/wick_formatter"]
 
@@ -39,6 +43,7 @@ classifiers = [
 ]
 dependencies = [
     "mcp>=1.27.0",
+    "zon-format==1.2.3",
 ]
 
 [project.optional-dependencies]
@@ -50,9 +55,18 @@ dev = [
 benchmarks = [
     "datasets>=2.18",
     "httpx>=0.28.1",
+    "zon-format>=1.2.3",
+]
+zon = [
+    "zon-format>=1.2.3",
 ]
 
 [project.scripts]
 wick-formatter = "wick_formatter.cli:main"
 wick-formatter-mcp = "wick_formatter.mcp:main"
+
+[dependency-groups]
+dev = [
+    "zon-format>=1.2.3",
+]
 

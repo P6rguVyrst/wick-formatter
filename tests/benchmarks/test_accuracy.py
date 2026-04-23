@@ -17,6 +17,7 @@ import pytest
 
 from wick_formatter import get, decode
 from tests.benchmarks.ollama_client import complete
+from tests.benchmarks.reporter import BenchmarkReport, FormatMetrics, render, to_json
 from tests.benchmarks.scoring import normalized_exact_match
 
 
@@ -40,18 +41,33 @@ _RESULTS_DIR = pathlib.Path(__file__).parent / "results"
 
 
 def _run_accuracy(ollama_config, prompt_template, items, fmt_name):
-    """Run all items through one format and return (accuracy, details)."""
+    """Run all items through one format and return (accuracy, details, timing)."""
     fmt = get(fmt_name)
     correct = 0
     details = []
+    encode_times = []
+    decode_times = []
+
     for item in items:
+        # Timing: encode
+        t0 = time.perf_counter()
         encoded = fmt.encode(item.table)
+        t1 = time.perf_counter()
+        encode_times.append(t1 - t0)
+
         prompt = prompt_template.format(
             encoded=encoded, question=item.question
         )
         start = time.monotonic()
         answer = complete(ollama_config, prompt)
         wall = time.monotonic() - start
+
+        # Timing: decode (for round-trip verification)
+        t2 = time.perf_counter()
+        decoded = fmt.decode(encoded)
+        t3 = time.perf_counter()
+        decode_times.append(t3 - t2)
+
         is_correct = normalized_exact_match(answer, item.gold)
         if is_correct:
             correct += 1
@@ -62,8 +78,13 @@ def _run_accuracy(ollama_config, prompt_template, items, fmt_name):
             "correct": is_correct,
             "wallclock_s": round(wall, 2),
         })
+
     accuracy = correct / len(items) if items else 0.0
-    return accuracy, details
+    timing = {
+        "encode_ms_mean": 1000 * sum(encode_times) / len(items) if items else 0.0,
+        "decode_ms_mean": 1000 * sum(decode_times) / len(items) if items else 0.0,
+    }
+    return accuracy, details, timing
 
 
 def test_accuracy_gate(
@@ -86,57 +107,108 @@ def test_accuracy_gate(
         f"{[f['id'] for f in roundtrip_failures]}"
     )
 
-    json_accuracy, json_details = _run_accuracy(
+    # Measure all formats
+    json_accuracy, json_details, json_timing = _run_accuracy(
         ollama_config, prompt_template, all_items, "json"
     )
-    lean_accuracy, lean_details = _run_accuracy(
+    lean_accuracy, lean_details, lean_timing = _run_accuracy(
         ollama_config, prompt_template, all_items, "lean"
     )
 
+    # ZON is optional
+    zon_accuracy, zon_details, zon_timing = None, [], None
+    try:
+        get("zon")
+        zon_accuracy, zon_details, zon_timing = _run_accuracy(
+            ollama_config, prompt_template, all_items, "zon"
+        )
+    except ValueError:
+        pass
+
     delta = json_accuracy - lean_accuracy
 
-    # Compute compression ratio for the combined report.
+    # Compute compression ratios
     json_chars = sum(d["chars"] for d in json_details)
     lean_chars = sum(d["chars"] for d in lean_details)
-    compression = 1 - (lean_chars / json_chars) if json_chars else 0.0
+    lean_compression = 1 - (lean_chars / json_chars) if json_chars else 0.0
 
-    # Write results JSON.
+    zon_compression = None
+    zon_roundtrip_failures = []
+    if zon_details:
+        zon_chars = sum(d["chars"] for d in zon_details)
+        zon_compression = 1 - (zon_chars / json_chars) if json_chars else 0.0
+        # Check ZON round-trip (informational)
+        zon_fmt = get("zon")
+        for item in all_items:
+            encoded = zon_fmt.encode(item.table)
+            decoded = zon_fmt.decode(encoded)
+            if decoded != item.table:
+                zon_roundtrip_failures.append(item.id)
+
+    # Build report
     _RESULTS_DIR.mkdir(exist_ok=True)
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d-%H%M%S")
-    results = {
-        "run_id": stamp,
-        "timestamp": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
-        "model": ollama_config.model,
-        "endpoint": ollama_config.endpoint,
-        "quick": is_quick,
-        "item_count": len(all_items),
-        "summary": {
-            "compression_ratio": round(compression, 4),
-            "accuracy_json": round(json_accuracy, 4),
-            "accuracy_lean": round(lean_accuracy, 4),
-            "accuracy_delta": round(delta, 4),
-            "compression_gate_pass": compression >= 0.30,
-            "accuracy_gate_pass": delta <= 0.03,
-            "overall_pass": compression >= 0.30 and delta <= 0.03,
-        },
-        "details_json": json_details,
-        "details_lean": lean_details,
-    }
-    path = _RESULTS_DIR / f"{stamp}.json"
-    path.write_text(json.dumps(results, indent=2))
+    results_path = _RESULTS_DIR / f"{stamp}.json"
 
-    # Print summary for human readability in pytest output.
-    print(f"\n--- Benchmark results ({stamp}) ---")
-    print(f"Items:             {len(all_items)}")
-    print(f"Round-trip:        100% (verified)")
-    print(f"Compression ratio: {compression:.3f}")
-    print(f"Accuracy JSON:     {json_accuracy:.3f}")
-    print(f"Accuracy LEAN:     {lean_accuracy:.3f}")
-    print(f"Accuracy delta:    {delta:.3f}")
-    print(f"Results:           {path}")
+    formats = [
+        FormatMetrics(
+            name="json",
+            total_chars=json_chars,
+            compression=None,
+            roundtrip_pass_rate=1.0,
+            roundtrip_failures=[],
+            accuracy=json_accuracy,
+            encode_ms_mean=json_timing["encode_ms_mean"],
+            decode_ms_mean=json_timing["decode_ms_mean"],
+        ),
+        FormatMetrics(
+            name="lean",
+            total_chars=lean_chars,
+            compression=lean_compression,
+            roundtrip_pass_rate=1.0,  # verified above
+            roundtrip_failures=[],
+            accuracy=lean_accuracy,
+            encode_ms_mean=lean_timing["encode_ms_mean"],
+            decode_ms_mean=lean_timing["decode_ms_mean"],
+        ),
+    ]
+
+    if zon_details:
+        zon_pass_rate = 1 - (len(zon_roundtrip_failures) / len(all_items)) if all_items else 1.0
+        formats.append(
+            FormatMetrics(
+                name="zon",
+                total_chars=zon_chars,
+                compression=zon_compression,
+                roundtrip_pass_rate=zon_pass_rate,
+                roundtrip_failures=zon_roundtrip_failures,
+                accuracy=zon_accuracy,
+                encode_ms_mean=zon_timing["encode_ms_mean"],
+                decode_ms_mean=zon_timing["decode_ms_mean"],
+            )
+        )
+
+    # Count WTQ vs custom
+    wtq_count = sum(1 for item in all_items if item.id.startswith("wtq-"))
+    custom_count = len(all_items) - wtq_count
+
+    report = BenchmarkReport(
+        run_id=stamp,
+        item_count=len(all_items),
+        wtq_count=wtq_count,
+        custom_count=custom_count,
+        formats=formats,
+        results_path=results_path,
+    )
+
+    # Write JSON results
+    results_path.write_text(json.dumps(to_json(report), indent=2))
+
+    # Print formatted report
+    print("\n" + render(report))
 
     assert delta <= 0.03, (
         f"ACCURACY GATE FAILED: delta {delta:.3f} > 0.03 "
         f"(json={json_accuracy:.3f}, lean={lean_accuracy:.3f}). "
-        f"Results at {path}"
+        f"Results at {results_path}"
     )
